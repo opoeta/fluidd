@@ -15,6 +15,13 @@ export default class MmuMixin extends Vue {
     return this.mmuState != null
   }
 
+  // Joelma CFS shim (mmu.py exposes boxes_config). Lets the MMU widgets drop
+  // Happy Hare-only controls that have no CFS equivalent and adjust the
+  // load/unload flow to the CFS backend.
+  get isCfs (): boolean {
+    return this.mmuState?.boxes_config !== undefined
+  }
+
   get hasEncoder (): boolean {
     return this.mmuState?.encoder != null
   }

@@ -1,6 +1,9 @@
 <template>
   <v-container class="d-flex flex-column">
-    <v-row dense>
+    <v-row
+      v-if="!isCfs"
+      dense
+    >
       <v-col cols="6">
         <v-tooltip
           :disabled="!showTooltip"
@@ -53,7 +56,10 @@
         </v-tooltip>
       </v-col>
     </v-row>
-    <v-row dense>
+    <v-row
+      v-if="!isCfs"
+      dense
+    >
       <v-col cols="6">
         <v-tooltip
           :disabled="!showTooltip"
@@ -105,7 +111,10 @@
         </v-tooltip>
       </v-col>
     </v-row>
-    <v-row dense>
+    <v-row
+      v-if="!isCfs"
+      dense
+    >
       <v-col cols="2" />
       <v-col cols="8">
         <v-tooltip
@@ -147,7 +156,7 @@
               block
               class="wrap-text-btn"
               :class="btnClass"
-              :disabled="!klippyReady || !canSend || filamentPos === FILAMENT_POS_UNLOADED"
+              :disabled="!klippyReady || !canSend || (!isCfs && filamentPos === FILAMENT_POS_UNLOADED)"
               :loading="hasWait($waits.onMmuUnload)"
               v-on="on"
               @click="sendGcode('MMU_UNLOAD', $waits.onMmuUnload)"
@@ -173,7 +182,7 @@
               block
               class="wrap-text-btn"
               :class="btnClass"
-              :disabled="!klippyReady || !canSend || filamentPos !== FILAMENT_POS_UNLOADED"
+              :disabled="!klippyReady || !canSend || (isCfs ? gate < 0 : filamentPos !== FILAMENT_POS_UNLOADED)"
               :loading="hasWait($waits.onMmuLoad)"
               v-on="on"
               @click="sendGcode('MMU_LOAD', $waits.onMmuLoad)"

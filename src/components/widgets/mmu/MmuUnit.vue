@@ -330,7 +330,11 @@ export default class MmuUnit extends Mixins(BrowserMixin, StateMixin, MmuMixin) 
   }
 
   contextMenuItems (gate: number): ContextMenuItem[] {
-    const items = this.allContextMenuItems
+    let items = this.allContextMenuItems
+    // CFS has no Preload equivalent — drop it from the gate menu.
+    if (this.isCfs) {
+      items = items.filter(i => !(i.action.kind === 'gcode' && i.action.command === 'MMU_PRELOAD'))
+    }
     if (gate < 0) return items.slice(0, 1)
     return items
   }
@@ -382,6 +386,13 @@ export default class MmuUnit extends Mixins(BrowserMixin, StateMixin, MmuMixin) 
 
   private selectGate (gate: number) {
     this.$emit('select-gate', gate)
+    // CFS: the local highlight alone tells Klipper nothing, so the bottom
+    // Load button (MMU_LOAD, no gate arg) has nothing to load. Send
+    // MMU_SELECT so the shim records the gate — Load then works and the
+    // active-filament panel stops showing "Unknown".
+    if (this.isCfs && gate >= 0) {
+      this.sendGcode(`MMU_SELECT GATE=${gate}`)
+    }
   }
 
   private editFilament (gate: number) {
