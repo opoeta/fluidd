@@ -49,8 +49,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: fluidd.zip
-          tag_name: ${{ github.ref_name }}
-          name: ${{ github.ref_name }}
+          # tag push -> use that tag; manual run (workflow_dispatch) -> cfs-latest
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'cfs-latest' }}
+          name: ${{ github.ref_type == 'tag' && github.ref_name || 'cfs-latest' }}
           draft: false
           prerelease: false
           body: |
