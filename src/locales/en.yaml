@@ -1312,6 +1312,9 @@ app:
       show_logos: Show Logos
       show_climate: Show Climate Info
       show_unavailable_spool_color: Show Unavailable Spools
+      cfs_boxes: CFS Units Shown
+      cfs_boxes_hint: How many CFS units the panel shows (0 = auto-detect)
+      cfs_boxes_auto: Auto-detect
   sensors:
     title:
       sensors: Sensors

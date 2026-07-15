@@ -615,6 +615,9 @@ declare namespace Klipper {
   export interface MmuState {
     enabled: boolean;
     num_gates: number;
+    // Joelma CFS shim (features/macros/orca-filament-sync/mmu.py): number of
+    // CFS units the panel shows (0 = auto). Absent on real Happy Hare setups.
+    boxes_config?: number;
     is_homed: boolean;
     is_locked: boolean;
     is_paused: boolean;

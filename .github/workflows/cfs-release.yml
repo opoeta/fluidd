@@ -1,0 +1,59 @@
+name: CFS Release
+
+# Build a Fluidd release for the Joelma K2 CFS integration.
+# Trigger by pushing a tag like `cfs-v1`. Produces a published GitHub release
+# with a `fluidd.zip` asset, which features/fluidd/get_latest_release.py on the
+# printer downloads. Kept separate from upstream release.yml (which triggers on
+# `v*` and needs a matching CHANGELOG entry).
+
+on:
+  push:
+    tags:
+      - 'cfs-v*'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build & Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm i --frozen-lockfile
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Create fluidd.zip
+        run: |
+          cd ./dist
+          zip -r ../fluidd.zip ./
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: fluidd.zip
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          body: |
+            Fluidd build for the Joelma K2 CFS integration (native CFS units
+            setting in MMU settings). Asset `fluidd.zip` is installed by the
+            k2-improvements-joelma fluidd feature.

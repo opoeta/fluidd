@@ -90,6 +90,24 @@
         />
       </app-setting>
 
+      <template v-if="cfsBoxesAvailable">
+        <v-divider />
+
+        <app-setting
+          :title="$t('app.mmu.setting.cfs_boxes')"
+          :sub-title="$t('app.mmu.setting.cfs_boxes_hint')"
+        >
+          <v-select
+            v-model="cfsBoxes"
+            filled
+            dense
+            hide-details="auto"
+            :items="cfsBoxesItems"
+            style="max-width: 160px;"
+          />
+        </app-setting>
+      </template>
+
       <v-divider />
 
       <app-setting :title="$t('app.setting.label.reset')">
@@ -210,6 +228,30 @@ export default class MmuSettings extends Mixins(StateMixin, MmuMixin) {
       value,
       server: true
     })
+  }
+
+  // CFS units shown in the panel — only present with the Joelma CFS shim
+  // (mmu.py exposes boxes_config). Writes live via SET_MMU_BOXES.
+  get cfsBoxesAvailable (): boolean {
+    return this.mmuState?.boxes_config !== undefined
+  }
+
+  get cfsBoxes (): number {
+    return this.mmuState?.boxes_config ?? 0
+  }
+
+  set cfsBoxes (value: number) {
+    this.sendGcode(`SET_MMU_BOXES BOXES=${value}`)
+  }
+
+  get cfsBoxesItems (): { text: string, value: number }[] {
+    return [
+      { text: this.$t('app.mmu.setting.cfs_boxes_auto').toString(), value: 0 },
+      { text: '1', value: 1 },
+      { text: '2', value: 2 },
+      { text: '3', value: 3 },
+      { text: '4', value: 4 }
+    ]
   }
 
   handleReset () {
