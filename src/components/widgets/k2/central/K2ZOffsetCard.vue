@@ -622,29 +622,9 @@ export default class K2ZOffsetCard extends Mixins(K2CentralMixin, FilesMixin) {
   }
 
   // ---- assistente: patch de 1a camada real no centro ----
-  async naoImprimindo () {
-    try {
-      const q = await this.k2Query({ print_stats: ['state'] })
-      const s = q.status.print_stats?.state || ''
-      if (s !== 'printing' && s !== 'paused') return true
-    } catch { /* sem leitura: recusa */ }
-    this.k2Status(this.$tc('app.k2.central.st.bloqueado'), this.$tc('app.k2.central.st.bloq_cfs'), 'err')
-    return false
-  }
-
-  // sem home -> G28 antes (fail-safe: na duvida, homeia)
-  async prefixoHome () {
-    try {
-      const ax = await this.k2HomedAxes()
-      return ax.indexOf('x') >= 0 && ax.indexOf('y') >= 0 && ax.indexOf('z') >= 0 ? '' : 'G28\n'
-    } catch {
-      return 'G28\n'
-    }
-  }
-
   async zwStart () {
     if (k2c.ocupado) return
-    if (!(await this.naoImprimindo())) { this.k2Log(this.$tc('app.k2.central.log.zw_imprimindo')); return }
+    if (!(await this.k2NaoImprimindo())) { this.k2Log(this.$tc('app.k2.central.log.zw_imprimindo')); return }
     const t = parseFloat(String(this.zwTemp))
     if (!(t >= 150 && t <= 300)) { this.k2Log(this.$tc('app.k2.central.log.zw_temp')); return }
     if (!boxAtivoTnn(this.$typedState.printer.printer.box) && !(await this.k2Confirma(this.$tc('app.k2.central.msg.sem_filamento')))) return
@@ -664,7 +644,7 @@ export default class K2ZOffsetCard extends Mixins(K2CentralMixin, FilesMixin) {
     const off = zcSalvoDe(this.vars, this.mat, this.placa) || 0
     const escala = typeof this.vars.mesh_scale === 'number' ? this.vars.mesh_scale : 1
     const trim = typeof this.vars.mesh_trim === 'string' ? this.vars.mesh_trim.replace(/[^0-9.,-]/g, '') : ''
-    const ph = await this.prefixoHome()
+    const ph = await this.k2PrefixoHome()
     if (ph) this.k2Log(this.$tc('app.k2.central.log.sem_home'))
     this.k2Roda(ph + zwPreparo(bed, soak, off, escala, trim) + 'M109 S' + t + '\n' + zwPatch(this.zwN++),
       this.$tc('app.k2.central.st.zw_preparando'), 30 + soak)

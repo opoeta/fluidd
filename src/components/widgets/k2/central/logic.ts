@@ -437,7 +437,7 @@ export function meshParcial (profiles: Record<string, { mesh_params?: Record<str
 }
 
 // ---------- CFS (objeto box) ----------
-const FB_SLOTS = ['A', 'B', 'C', 'D']
+export const FB_SLOTS = ['A', 'B', 'C', 'D']
 const FB_TIPO: Record<string, string> = {
   '000001': 'PLA', '001601': 'PLA', '002001': 'PETG', '003001': 'ABS', '004001': 'TPU', '005001': 'ASA', '006001': 'PA', '007001': 'PC'
 }

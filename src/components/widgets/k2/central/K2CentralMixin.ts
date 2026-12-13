@@ -3,6 +3,7 @@
 // vao pelo websocket do Fluidd (printer.gcode.script), o resultado aguarda o fim.
 import Vue from 'vue'
 import { Component, Mixins } from 'vue-property-decorator'
+import axios from 'axios'
 import StateMixin from '@/mixins/state'
 import {
   agrega, ehRede, ehReinicio, livreImprimindo, nivelaCmd, precisaDesempate, resultadosDoAgg,
@@ -28,6 +29,8 @@ export const k2c = Vue.observable({
   nivelMedindo: false,
   nivelRes: null as ScrewResults | null, // o que os cards mostram (so muda no render)
   agora: Date.now(),
+  // aviso "o print pede slot vazio" (aparece no topo das abas)
+  cfsAlerta: '',
   // Z da folha mostrado ao vivo (atualizado quando livre e por cada movimento)
   papelZlive: null as number | null
 })
@@ -67,6 +70,27 @@ export default class K2CentralMixin extends Mixins(StateMixin) {
   // linha de diagnostico no console do Fluidd (o "logLinha" da pagina antiga)
   k2Log (msg: string) {
     this.$typedDispatch('console/onAddConsoleEntry', { message: msg, type: 'response' })
+  }
+
+  // acoes do CFS/assistente: le o estado na hora e recusa imprimindo, pausada ou sem leitura
+  async k2NaoImprimindo () {
+    try {
+      const q = await this.k2Query({ print_stats: ['state'] })
+      const s = q.status.print_stats?.state || ''
+      if (s !== 'printing' && s !== 'paused') return true
+    } catch { /* sem leitura: recusa */ }
+    this.k2Status(this.$tc('app.k2.central.st.bloqueado'), this.$tc('app.k2.central.st.bloq_cfs'), 'err')
+    return false
+  }
+
+  // sem home -> G28 antes (fail-safe: na duvida, homeia)
+  async k2PrefixoHome () {
+    try {
+      const ax = await this.k2HomedAxes()
+      return ax.indexOf('x') >= 0 && ax.indexOf('y') >= 0 && ax.indexOf('z') >= 0 ? '' : 'G28\n'
+    } catch {
+      return 'G28\n'
+    }
   }
 
   // G-code que espera o fim; rejeita com o erro do Klipper ou por timeout (min)
@@ -117,6 +141,38 @@ export default class K2CentralMixin extends Mixins(StateMixin) {
 
   async k2Confirma (msg: string) {
     return !!(await this.$confirm(msg, { title: this.$tc('app.general.label.confirm'), color: 'card-heading', icon: '$error' }))
+  }
+
+  // confirmacao para acao fora do k2Roda: impressora parada antes E depois do dialogo
+  async k2Autoriza (msg: string) {
+    if (k2c.ocupado || !(await this.k2NaoImprimindo())) return false
+    if (!(await this.k2Confirma(msg))) return false
+    return !k2c.ocupado && await this.k2NaoImprimindo()
+  }
+
+  // endpoints proprios do Moonraker; erro HTTP vira Error com .status
+  async k2Api<T = unknown> (method: 'get' | 'post', path: string, data?: unknown): Promise<T> {
+    try {
+      const r = await axios({ method, url: this.$typedState.config.apiUrl + path, data })
+      return r.data?.result ?? r.data
+    } catch (e) {
+      const r = (e as { response?: { status?: number, data?: { error?: { message?: string } } } }).response
+      if (!r) throw e
+      throw Object.assign(new Error(r.data?.error?.message || 'HTTP ' + r.status), { status: r.status })
+    }
+  }
+
+  // reinicio so do processo do Klipper: o home seguinte pode andar ao contrario.
+  // Um FIRMWARE_RESTART depois resolve.
+  async k2ResetaMotores () {
+    await espera(15000)
+    if (!(await this.k2EsperaReady(90000))) { this.k2Log(this.$tc('app.k2.central.log.desligue_chave')); return }
+    try {
+      await this.k2FirmwareRestart()
+      this.k2Log(this.$tc('app.k2.central.log.fw_restart'))
+    } catch {
+      this.k2Log(this.$tc('app.k2.central.log.fw_restart_falhou'))
+    }
   }
 
   async k2EsperaReady (maxMs: number) {

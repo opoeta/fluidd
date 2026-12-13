@@ -20,6 +20,10 @@ const parsePromptButtonColor = (color?: string) => {
     : color
 }
 
+// K2: as leituras do READ_PRES tem milhares de numeros e travam o console
+const resumePresData = (message: string) =>
+  message.includes('[PRES_DATA_') ? '// [PA] leitura do sensor do bico recebida' : message
+
 export const actions = {
   /**
    * Reset our store
@@ -69,6 +73,8 @@ export const actions = {
       payload.type = 'action'
     }
 
+    payload.message = resumePresData(payload.message)
+
     commit('setConsoleEntry', payload)
 
     dispatch('onUpdatePromptDialog', payload)
@@ -85,7 +91,7 @@ export const actions = {
     if (payload && payload.gcode_store) {
       const entries = payload.gcode_store
         .map((entry, index): ConsoleEntry => {
-          const message = Globals.CONSOLE_RECEIVE_PREFIX + entry.message
+          const message = Globals.CONSOLE_RECEIVE_PREFIX + resumePresData(entry.message)
 
           const type = (
             entry.type === 'response' &&

@@ -11,7 +11,8 @@ import {
   DataZoomComponent,
   LegendComponent,
   VisualMapComponent,
-  GraphicComponent
+  GraphicComponent,
+  MarkLineComponent
 } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 
@@ -22,6 +23,7 @@ use([
   GridComponent,
   DataZoomComponent,
   LegendComponent,
+  MarkLineComponent,
   LineChart,
   VisualMapComponent,
   GraphicComponent,
