@@ -65,6 +65,12 @@ const routes: Array<RouteConfig> = [
     ...defaultRouteConfig
   },
   {
+    path: '/central',
+    name: 'central',
+    component: () => import('@/views/Central.vue'),
+    meta: {}
+  },
+  {
     path: '/system',
     name: 'system',
     component: () => import('@/views/System.vue'),

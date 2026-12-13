@@ -14,7 +14,7 @@ class PackageMarkersTest(unittest.TestCase):
             dist.mkdir()
             (dist / '.version').write_text('v1.37.5-rc.2')
             (dist / 'release_info.json').write_text(json.dumps({
-                'project_owner': 'Rcpilot33', 'version': 'v1.37.5-rc.2'}))
+                'project_owner': 'opoeta', 'version': 'v1.37.5-rc.2'}))
             markers = {'k2-ui-overlay-support.txt': b'8',
                        'k2-settings-api.txt': b'1',
                        'k2-device-cards-api.txt': b'1'}

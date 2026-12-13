@@ -293,9 +293,16 @@ export default class K2FilamentCard extends Mixins(K2DeviceMixin) {
     }
   }
 
-  move (action: 'feed' | 'retract') {
+  async move (action: 'feed' | 'retract') {
     const slot = this.selectedSlot
     if (!this.canMove || !slot) return
+    // Load/unload run macros that heat, cut and move the toolhead: always ask first.
+    const confirmed = await this.$confirm(
+      this.$t(`app.k2.msg.confirm_${action === 'feed' ? 'load' : 'unload'}`, { slot: slot.label }).toString(),
+      { title: this.$tc('app.general.label.confirm'), color: 'card-heading', icon: '$error' }
+    )
+    const current = this.selectedSlot
+    if (!confirmed || !this.canMove || !current || !sameFilament(current, slot)) return
     return this.sendDeviceCommand(() => SocketActions.serverK2DeviceFilament(
       slot.box_id, slot.slot_id, { action, revision: slot.revision }
     ))

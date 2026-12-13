@@ -92,6 +92,13 @@
           </app-nav-item>
 
           <app-nav-item
+            icon="$tools"
+            to="central"
+          >
+            {{ $t('app.general.title.central') }}
+          </app-nav-item>
+
+          <app-nav-item
             icon="$codeJson"
             to="configure"
           >

@@ -43,6 +43,8 @@ app:
       pending: Command sent. Waiting for the printer; controls are temporarily locked.
       busy: Filament controls require fresh data and an idle printer.
       command_sent: Command sent to the printer.
+      confirm_load: Load {slot}? Homes if needed, heats the nozzle, cuts, purges in the chute and moves the toolhead.
+      confirm_unload: Unload the nozzle (DXC2_END_UNLOAD)? Cuts, retracts and checks the sensor.
   afc:
     AfcSettings: "AFC-Settings"
     BedTemp: "Bed Temp"
@@ -709,6 +711,7 @@ app:
       bedmesh: Bed Mesh
       bedmesh_controls: Bed Mesh Controls
       camera: Camera | Cameras
+      central: Central
       config_files: Configuration Files
       configure: Configuration
       console: Console

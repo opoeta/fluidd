@@ -1,5 +1,11 @@
 # Fluidd
 
+> **K2 Plus fork (opoeta/fluidd, branch `k2-central`).** Based on the K2 build by
+> [Rcpilot33/fluidd](https://github.com/Rcpilot33/fluidd) (v1.38.3: K2 CFS/fan cards, dialogs,
+> WebRTC camera), itself built on [fluidd-core/fluidd](https://github.com/fluidd-core/fluidd).
+> Adds a "Central" page that embeds the k2-improvements calibration center (`calibra.html`).
+> Licensed GPL-3.0, like the upstream projects (see `LICENSE`).
+
 Fluidd is a free and open-source Klipper web interface for managing your 3d printer.
 
 ![Fluidd](/docs/docs/assets/images/preview_sliced.png "Fluidd")

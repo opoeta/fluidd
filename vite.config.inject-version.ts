@@ -18,7 +18,7 @@ const writeReleaseInfoFile = async () => {
 
   await releaseInfoFile.writeFile(JSON.stringify({
     project_name: 'fluidd',
-    project_owner: 'Rcpilot33',
+    project_owner: 'opoeta',
     version: `v${packageJson.version}`
   }))
 

@@ -10,7 +10,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 def package(dist, output):
     dist, output = Path(dist), Path(output)
     release = json.loads((dist / 'release_info.json').read_text())
-    if (release.get('project_owner') != 'Rcpilot33' or
+    if (release.get('project_owner') != 'opoeta' or
             release.get('version') != (dist / '.version').read_text().strip() or
             (dist / 'k2-ui-overlay-support.txt').read_text().strip() != '8' or
             (dist / 'k2-settings-api.txt').read_text().strip() != '1' or
