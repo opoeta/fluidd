@@ -9,12 +9,10 @@
       <v-tab>{{ $t('app.k2.central.title.aba_calibracao') }}</v-tab>
       <v-tab>{{ $t('app.k2.central.ajustes.title.aba_dxc') }}</v-tab>
       <v-tab>{{ $t('app.k2.central.ajustes.title.aba_diag') }}</v-tab>
-      <v-tab>{{ $t('app.k2.central.title.aba_restante') }}</v-tab>
     </v-tabs>
 
-    <!-- Abas nativas: nivelamento, calibracao, DXC2/purga/CFS e diagnostico -->
     <v-alert
-      v-if="aba < 4 && !klippyReady"
+      v-if="!klippyReady"
       dense
       text
       type="info"
@@ -28,16 +26,6 @@
     />
     <k2-dxc-tab v-show="aba === 2" />
     <k2-diag-tab v-show="aba === 3" />
-
-    <!-- Restante da Central de Calibracao (k2-improvements): pagina propria servida pelo
-         mesmo nginx. v-show mantem o iframe vivo ao trocar de aba. -->
-    <iframe
-      v-show="aba === 4"
-      src="calibra.html"
-      :title="$t('app.general.title.central').toString()"
-      class="central-frame"
-      :style="{ height: `calc(100vh - ${$globals.HEADER_HEIGHT}px - 80px)` }"
-    />
   </div>
 </template>
 
@@ -61,11 +49,3 @@ export default class Central extends Mixins(StateMixin) {
   }
 }
 </script>
-
-<style scoped>
-  .central-frame {
-    display: block;
-    width: 100%;
-    border: 0;
-  }
-</style>

@@ -178,3 +178,15 @@ export function filamentoSpoolman (s: CfsSlot) {
   if (s.tmax) dados.settings_extruder_temp = s.tmax
   return dados
 }
+
+// ---------- Extrusao manual (filamento carregado no bico) ----------
+// Bico frio: o Klipper recusa extrudar abaixo do min_extrude_temp; barramos antes em 170 C.
+export const EXTRUSAO_MIN_C = 170
+export type ExtrusaoCmd = { cmd: string } | { erro: 'mm' | 'vel' | 'frio' }
+export function extrusaoCmd (sinal: 1 | -1, mm: number, vel: number, tempAtual: number): ExtrusaoCmd {
+  if (!(mm >= 0.1)) return { erro: 'mm' }
+  if (!(vel >= 1)) return { erro: 'vel' }
+  if (!(tempAtual >= EXTRUSAO_MIN_C)) return { erro: 'frio' }
+  return { cmd: 'M83\nG1 E' + (sinal < 0 ? '-' : '') + mm + ' F' + vel }
+}
+export const aquecerValido = (c: number) => c >= 150 && c <= 300

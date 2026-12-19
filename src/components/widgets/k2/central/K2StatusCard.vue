@@ -8,6 +8,28 @@
     >
       {{ k2.cfsAlerta }}
     </v-alert>
+    <v-alert
+      v-if="vivo"
+      dense
+      text
+      type="info"
+    >
+      <b>CFS{{ cfs.movendo ? ' ' + cfs.movendo : '' }}:</b> {{ etapa }}
+      <small>({{ cfs.feed }})</small>
+    </v-alert>
+    <v-alert
+      v-if="erroTxt"
+      dense
+      text
+      type="error"
+      dismissible
+      @input="fechaErro"
+    >
+      <b>{{ $t('app.k2.central.cfs.erro', { k: cfs.err?.key }) }}</b>{{ erroTxt }}
+      <template v-if="entupido">
+        — {{ $t('app.k2.central.cfs.entupimento') }}
+      </template>
+    </v-alert>
     <v-card
       outlined
       class="k2c-status mb-2 mb-md-4 px-3 py-2"
@@ -39,10 +61,53 @@
 import { Component, Mixins } from 'vue-property-decorator'
 import K2CentralMixin, { k2c } from './K2CentralMixin'
 import { meshParcial } from './logic'
+import { cfsLive, erroEntupimento, erroId, etapaAtiva, startCfsLive } from './cfsLive'
 
 // Barra de status + SALVAR, a mesma nas abas nativas da Central.
 @Component({})
 export default class K2StatusCard extends Mixins(K2CentralMixin) {
+  parar: (() => void) | null = null
+
+  // faixas ao vivo do CFS pela porta 9999 (so leitura), no topo de todas as abas
+  mounted () {
+    let host = window.location.hostname
+    try { host = new URL(this.$typedState.config.apiUrl).hostname || host } catch { /* apiUrl relativa */ }
+    this.parar = startCfsLive(host)
+  }
+
+  beforeDestroy () {
+    this.parar?.()
+  }
+
+  get cfs () {
+    return cfsLive
+  }
+
+  get vivo () {
+    return etapaAtiva(cfsLive.feed, cfsLive.conectado)
+  }
+
+  get etapa () {
+    const f = cfsLive.feed
+    const k = 'app.k2.central.cfs.etapa_' + f
+    return this.$te(k) ? this.$tc(k) : this.$t('app.k2.central.cfs.etapa_n', { n: f }).toString()
+  }
+
+  get erroTxt () {
+    const e = cfsLive.err
+    if (!e || !Number(e.key) || erroId(e) === cfsLive.fechado) return ''
+    const det = typeof e.value === 'string' ? e.value.trim() : ''
+    return det ? ': ' + det : ' (' + this.$tc('app.k2.central.cfs.veja_tela') + ')'
+  }
+
+  get entupido () {
+    return erroEntupimento(cfsLive.err)
+  }
+
+  fechaErro () {
+    cfsLive.fechado = erroId(cfsLive.err)
+  }
+
   // mesh "default" parcial (sobra de print adaptativo) seria gravado no printer.cfg
   async salvar () {
     let parcial = false

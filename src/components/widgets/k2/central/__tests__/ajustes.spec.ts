@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DXC_UNLOAD, avaliaArquivo, cfsSlots, dxcToolCmd, dxcValida, fbFisicoDe, filamentoSpoolman, leitorGcode,
+  DXC_UNLOAD, aquecerValido, avaliaArquivo, extrusaoCmd, cfsSlots, dxcToolCmd, dxcValida, fbFisicoDe, filamentoSpoolman, leitorGcode,
   runoutCadeia, spoolTnn, trocaValida
 } from '../ajustes'
 import type { K2Slot } from '@/store/k2Device/types'
@@ -63,5 +63,19 @@ describe('CFS', () => {
     expect(filamentoSpoolman({ ...slots[0], brand: 'Creality', tmax: 230 })).toEqual({
       name: 'Creality PLA', material: 'PLA', diameter: 1.75, color_hex: 'FF0000', settings_extruder_temp: 230
     })
+  })
+})
+
+describe('extrusao manual', () => {
+  it('monta o gcode em modo relativo e recusa bico frio e valores ruins', () => {
+    expect(extrusaoCmd(1, 50, 300, 220)).toEqual({ cmd: 'M83\nG1 E50 F300' })
+    expect(extrusaoCmd(-1, 10, 120, 200)).toEqual({ cmd: 'M83\nG1 E-10 F120' })
+    expect(extrusaoCmd(1, 50, 300, 169)).toEqual({ erro: 'frio' })
+    expect(extrusaoCmd(1, 0, 300, 220)).toEqual({ erro: 'mm' })
+    expect(extrusaoCmd(1, 5, NaN, 220)).toEqual({ erro: 'vel' })
+  })
+
+  it('aquecer so entre 150 e 300', () => {
+    expect([149, 150, 300, 301].map(aquecerValido)).toEqual([false, true, true, false])
   })
 })

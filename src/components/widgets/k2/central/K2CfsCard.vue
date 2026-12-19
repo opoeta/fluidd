@@ -88,6 +88,66 @@
         </app-btn>
       </div>
 
+      <div
+        v-if="sensor && sensor.filament_detected"
+        class="k2c-painel"
+      >
+        <b>{{ $t('app.k2.central.cfs.ex_titulo') }}</b>
+        <div class="k2c-botoes align-center mt-2">
+          <v-text-field
+            v-model="exMm"
+            type="number"
+            step="5"
+            :label="$t('app.k2.central.cfs.ex_mm')"
+            dense
+            hide-details
+            outlined
+          />
+          <v-text-field
+            v-model="exVel"
+            type="number"
+            step="60"
+            :label="$t('app.k2.central.cfs.ex_vel')"
+            dense
+            hide-details
+            outlined
+          />
+          <v-text-field
+            v-model="exTemp"
+            type="number"
+            step="5"
+            :label="$t('app.k2.central.cfs.ex_temp')"
+            dense
+            hide-details
+            outlined
+          />
+        </div>
+        <div class="k2c-botoes mt-2">
+          <app-btn
+            small
+            :disabled="k2.ocupado"
+            @click="exAquecer"
+          >
+            {{ $t('app.k2.central.cfs.ex_aquecer') }}
+          </app-btn>
+          <app-btn
+            small
+            color="primary"
+            :disabled="k2.ocupado"
+            @click="extruda(1)"
+          >
+            {{ $t('app.k2.central.cfs.ex_extrudar') }}
+          </app-btn>
+          <app-btn
+            small
+            :disabled="k2.ocupado"
+            @click="extruda(-1)"
+          >
+            {{ $t('app.k2.central.cfs.ex_retrair') }}
+          </app-btn>
+        </div>
+      </div>
+
       <div class="k2c-painel">
         <b>{{ $t('app.k2.central.ajustes.title.conferir') }}</b>
         <div class="k2c-botoes align-center mt-2">
@@ -206,7 +266,7 @@ import FilesMixin from '@/mixins/files'
 import K2DeviceMixin from '@/mixins/k2-device'
 import { boxAtivoTnn } from './logic'
 import {
-  avaliaArquivo, cfsSlots, fbFisicoDe, filamentoSpoolman, leitorGcode, runoutCadeia, spoolTnn,
+  aquecerValido, avaliaArquivo, cfsSlots, extrusaoCmd, fbFisicoDe, filamentoSpoolman, leitorGcode, runoutCadeia, spoolTnn,
   type CfsSlot, type ItemArquivo
 } from './ajustes'
 
@@ -230,6 +290,9 @@ export default class K2CfsCard extends Mixins(K2CentralMixin, FilesMixin, K2Devi
   arquivos: string[] = []
   itens: ItemArquivo[] = []
   resultado = ''
+  exMm: string | number = 50
+  exVel: string | number = 300
+  exTemp: string | number = 220
   confAuto = ''
   confTok = 0
   timer = 0
@@ -449,6 +512,33 @@ export default class K2CfsCard extends Mixins(K2CentralMixin, FilesMixin, K2Devi
   async ferramenta (msg: string, cmd: string, st: string, minutos: number) {
     if (!(await this.k2Autoriza(this.$tc('app.k2.central.ajustes.msg.' + msg)))) return
     this.k2Roda(cmd, this.$tc('app.k2.central.ajustes.st.' + st), minutos)
+  }
+
+  // ---------- Extrusao manual ----------
+  // k2Roda recusa imprimindo/pausada, entao nao precisa de guarda propria
+  extruda (sinal: 1 | -1) {
+    const t = this.$typedState.printer.printer.extruder?.temperature ?? 0
+    const r = extrusaoCmd(sinal, Number(this.exMm), Number(this.exVel), t)
+    if ('erro' in r) {
+      const msg = r.erro === 'frio'
+        ? this.$t('app.k2.central.cfs.ex_frio', { t: Math.round(t) }).toString()
+        : this.$tc('app.k2.central.cfs.ex_' + r.erro + '_inv')
+      this.k2Status(this.$tc('app.k2.central.st.bloqueado'), msg, 'err')
+      this.k2Log('!! ' + msg)
+      return
+    }
+    this.k2Roda(r.cmd, this.$t('app.k2.central.cfs.' + (sinal < 0 ? 'st_retraindo' : 'st_extrudando'), { n: Number(this.exMm) }).toString(), 3)
+  }
+
+  exAquecer () {
+    const t = Number(this.exTemp)
+    if (!aquecerValido(t)) {
+      const msg = this.$tc('app.k2.central.cfs.ex_temp_inv')
+      this.k2Status(this.$tc('app.k2.central.st.bloqueado'), msg, 'err')
+      this.k2Log('!! ' + msg)
+      return
+    }
+    this.k2Roda('M109 S' + t, this.$t('app.k2.central.cfs.st_aquecendo', { t }).toString(), 8)
   }
 
   // ---------- Conferir arquivo x CFS ----------
