@@ -317,7 +317,7 @@ app:
         fw_restart: '// FIRMWARE_RESTART depois de reiniciar o Klipper'
         fw_restart_falhou: '!! FIRMWARE_RESTART falhou: desligue na chave antes de fazer home'
         impressao_abortado: '!! impressão em andamento — abortado'
-        belt_informe: '!! informe a tensão de X e/ou Y'
+        belt_informe: '!! informe a tensão de X e/ou Y (20 a 200 N)'
       st:
         pronta: 'Pronta'
         klipper_fora: 'Klipper fora do ar'

@@ -152,8 +152,9 @@ export default class K2ExtrusionCard extends Mixins(K2CentralMixin) {
     }).toString()
   }
 
-  extruda () {
-    this.k2Roda(EXT100_CMD, this.$tc('app.k2.central.st.ext100'), 8)
+  async extruda () {
+    const ok = await this.k2Roda(EXT100_CMD, this.$tc('app.k2.central.st.ext100'), 8)
+    if (ok === false) await this.k2Gcode('G90\nM104 S0', 1).catch(() => {}) // nao deixa o bico a 220
   }
 
   async aplicar () {

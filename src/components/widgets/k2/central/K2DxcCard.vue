@@ -12,7 +12,7 @@
       <div class="k2c-botoes align-center">
         <app-btn
           color="primary"
-          :disabled="k2.ocupado || !dxc.plugin"
+          :disabled="k2.ocupado || !dxc.plugin || !dxc.lido"
           @click="alterna"
         >
           {{ $t('app.k2.central.ajustes.btn.' + (dxc.ativo ? 'dxc_desativar' : 'dxc_ativar')) }}

@@ -467,6 +467,7 @@ export default class K2PaCard extends Mixins(K2CentralMixin, FilesMixin) {
     } catch (e) {
       this.k2Status(this.$t('app.k2.central.st.falhou', { x: this.$tc('app.k2.central.st.pa_linha') }).toString(), (e as Error).message, 'err')
       this.k2Log('!! ' + (e as Error).message)
+      await this.k2Gcode('SET_PRESSURE_ADVANCE ADVANCE=' + paAntes.toFixed(3), 1).catch(() => {})
     } finally {
       this.k2Trava(false)
     }

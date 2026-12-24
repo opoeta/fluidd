@@ -248,7 +248,7 @@ export default class K2PaperPanel extends Mixins(K2CentralMixin, papel.mixin) {
 
   // Z ao vivo: segue o toolhead so com a Central livre (um poll em voo traria posicao velha)
   get toolheadZ () {
-    return this.$typedState.printer.printer.toolhead?.position?.[2]
+    return this.$typedState.printer.printer.gcode_move?.gcode_position?.[2]
   }
 
   @Watch('toolheadZ', { immediate: true })
@@ -297,7 +297,7 @@ export default class K2PaperPanel extends Mixins(K2CentralMixin, papel.mixin) {
       this.ctl = false
       throw new Error(this.$tc('app.k2.central.papel.print_mudou'))
     }
-    const q = await this.k2Query({ toolhead: ['position'], gcode_move: ['homing_origin'], bed_mesh: ['profile_name'] })
+    const q = await this.k2Query({ gcode_move: ['homing_origin', 'gcode_position'], bed_mesh: ['profile_name'] })
     const off = (q.status.gcode_move?.homing_origin || [0, 0, 0])[2] || 0
     const mesh = q.status.bed_mesh?.profile_name || ''
     if (papelEstadoMudou(off, mesh, this.comMesh)) {
@@ -305,7 +305,7 @@ export default class K2PaperPanel extends Mixins(K2CentralMixin, papel.mixin) {
         off: off.toFixed(3), mesh: mesh ? this.$t('app.k2.central.papel.mesh_ativo', { m: mesh }).toString() : ''
       }).toString())
     }
-    const p = q.status.toolhead?.position
+    const p = q.status.gcode_move?.gcode_position // toolhead.position ja vem com a malha somada
     if (!Array.isArray(p)) throw new Error(this.$tc('app.k2.central.papel.sem_posicao'))
     k2c.papelZlive = p[2]
     return p[2] as number

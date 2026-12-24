@@ -317,7 +317,7 @@ app:
         fw_restart: '// FIRMWARE_RESTART after restarting Klipper'
         fw_restart_falhou: '!! FIRMWARE_RESTART failed: power cycle before homing'
         impressao_abortado: '!! print in progress — aborted'
-        belt_informe: '!! enter the X and/or Y tension'
+        belt_informe: '!! enter the X and/or Y tension (20 to 200 N)'
       st:
         pronta: 'Ready'
         klipper_fora: 'Klipper is down'

@@ -239,6 +239,7 @@ export default class K2CentralMixin extends Mixins(StateMixin) {
       this.k2Status(this.$t('app.k2.central.st.falhou', { x: fazendo }).toString(),
         err.message + (/key22|trigger/i.test(err.message) ? this.$tc('app.k2.central.st.reinicie_chave') : ''), 'err')
       this.k2Log('!! ' + err.message)
+      return false // false = o comando foi enviado e falhou (recusa da guarda devolve undefined)
     } finally {
       this.k2Trava(false)
     }

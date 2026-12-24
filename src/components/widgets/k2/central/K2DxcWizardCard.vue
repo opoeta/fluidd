@@ -39,7 +39,7 @@
             <app-btn
               v-if="!dxc.ativo"
               color="primary"
-              :disabled="k2.ocupado"
+              :disabled="k2.ocupado || !dxc.lido"
               @click="ativar"
             >
               {{ $t('app.k2.central.ajustes.btn.wiz_ativar') }}

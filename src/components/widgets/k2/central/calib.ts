@@ -36,7 +36,8 @@ export function beltCmds (x: string, y: string) {
   const cmds: { eixo: string, v: string, cmd: string }[] = []
   for (const [mdl, eixo, t] of [['mdlx', 'X', x], ['mdly', 'Y', y]]) {
     const v = String(t).trim()
-    if (/^\d+(?:\.\d+)?$/.test(v)) cmds.push({ eixo, v, cmd: 'BELT_MDL_SET MDL_NAME=' + mdl + ' MDL_N=' + v })
+    // faixa: stock 140 N, comunidade ~35 N; fora disso e erro de digitacao
+    if (/^\d+(?:\.\d+)?$/.test(v) && +v >= 20 && +v <= 200) cmds.push({ eixo, v, cmd: 'BELT_MDL_SET MDL_NAME=' + mdl + ' MDL_N=' + v })
   }
   return cmds
 }

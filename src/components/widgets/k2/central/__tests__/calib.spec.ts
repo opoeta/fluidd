@@ -80,6 +80,7 @@ describe('correias, shaper e extrusora', () => {
   it('parseia o BELT_MDL_INFO', () => {
     expect(parseBelt(['pull_num: 139.6', 'MDL_NAME: mdlx', 'pull_num: 35', 'MDL_NAME: mdly'])).toEqual({ x: 140, y: 35 })
     expect(parseBelt([])).toEqual({ x: null, y: null })
+    expect(beltCmds('1400', '5')).toEqual([])
     expect(beltCmds('35', 'abc')).toEqual([{ eixo: 'X', v: '35', cmd: 'BELT_MDL_SET MDL_NAME=mdlx MDL_N=35' }])
   })
 

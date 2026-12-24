@@ -674,8 +674,8 @@ export default class K2ZOffsetCard extends Mixins(K2CentralMixin, FilesMixin) {
       this.$tc('app.k2.central.st.zw_preparando'), 30 + soak)
   }
 
-  zwRedraw () {
-    if (k2c.ocupado) return
+  async zwRedraw () {
+    if (k2c.ocupado || !(await this.k2PodeMover())) return
     this.k2Roda(zwPatch(this.zwN++), this.$tc('app.k2.central.st.zw_redesenhando'), 5)
   }
 

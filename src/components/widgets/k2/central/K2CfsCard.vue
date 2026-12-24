@@ -556,14 +556,16 @@ export default class K2CfsCard extends Mixins(K2CentralMixin, FilesMixin, K2Devi
       this.k2Log('[SPOOLMAN] servidor gravado: ' + r.server + ' (Moonraker reiniciando)')
       this.dialogo = false
       this.k2Status(this.$tc('app.k2.central.ajustes.st.moon_reiniciando'), this.$tc('app.k2.central.ajustes.st.moon_det'), 'busy')
-      for (let i = 0; i < 20; i++) {
+      let voltou = false
+      for (let i = 0; i < 20 && !voltou; i++) {
         await new Promise(resolve => setTimeout(resolve, 1500))
         try {
           await this.k2Api('get', '/server/info')
-          break
+          voltou = true
         } catch { /* ainda reiniciando */ }
       }
-      this.k2Status(this.$tc('app.k2.central.st.pronta'), this.$tc('app.k2.central.ajustes.st.sp_ok'), 'on')
+      if (voltou) this.k2Status(this.$tc('app.k2.central.st.pronta'), this.$tc('app.k2.central.ajustes.st.sp_ok'), 'on')
+      else this.k2Status(this.$tc('app.k2.central.ajustes.st.moon_reiniciando'), this.$tc('app.k2.central.ajustes.st.aguarde'), 'busy')
       this.estadoSpoolman()
       this.lePesos()
     } catch (e) {
