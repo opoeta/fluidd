@@ -38,7 +38,7 @@
       </p>
 
       <div
-        v-for="s in presentes"
+        v-for="s in slots"
         :key="s.tnn"
         class="d-flex align-center mt-1"
         style="gap: 8px"
@@ -48,13 +48,35 @@
           :style="{ backgroundColor: s.cor || 'transparent' }"
         />
         <span style="flex: 1; min-width: 0">
-          <b>{{ s.tnn }}</b> {{ s.type || '—' }}
+          <b>{{ s.tnn }}</b> {{ s.present ? s.type || '—' : $t('app.k2.label.empty') }}
+          <span
+            v-if="s.present && meta(s)"
+            class="k2c-det"
+          >· {{ meta(s) }}</span>
           <span
             v-if="pesos[s.tnn] != null"
             class="k2c-det"
           >· Spoolman {{ Math.round(pesos[s.tnn]) }} g</span>
         </span>
         <app-btn
+          x-small
+          outlined
+          :disabled="k2.ocupado"
+          @click="abreEditor(s)"
+        >
+          {{ $t(s.present ? 'app.general.btn.edit' : 'app.k2.central.cfs.ed_atribuir') }}
+        </app-btn>
+        <app-btn
+          x-small
+          outlined
+          :disabled="k2.ocupado"
+          :title="$t('app.k2.central.cfs.rfid_tit')"
+          @click="rfid([s.tnn])"
+        >
+          RFID
+        </app-btn>
+        <app-btn
+          v-if="s.present"
           x-small
           outlined
           :disabled="k2.ocupado || !s.type"
@@ -68,7 +90,7 @@
         <app-btn
           small
           :disabled="k2.ocupado || !presentes.length"
-          @click="relerRfid"
+          @click="rfid(presentes.map(s => s.tnn))"
         >
           {{ $t('app.k2.central.ajustes.btn.rfid_todos') }}
         </app-btn>
@@ -185,6 +207,13 @@
           />
           <span :class="classe(x)">{{ linha(x) }}</span>
         </div>
+        <div
+          v-for="a in avisos"
+          :key="a"
+          class="warning--text mt-1"
+        >
+          {{ a }}
+        </div>
         <p class="k2c-dica mt-2">
           {{ $t('app.k2.central.ajustes.dica.conferir') }}
         </p>
@@ -256,6 +285,100 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <v-dialog
+      v-model="edAberto"
+      max-width="440"
+    >
+      <v-card>
+        <v-card-title>{{ $t('app.k2.central.cfs.ed_titulo', { tnn: edTnn }) }}</v-card-title>
+        <v-card-text>
+          <div class="k2c-ed">
+            <v-select
+              v-model="ed.material"
+              :items="edMateriais"
+              :label="$t('app.k2.label.type')"
+              dense
+              hide-details
+              outlined
+            />
+            <label class="d-flex align-center">
+              {{ $t('app.k2.label.color') }}
+              <input
+                v-model="ed.cor"
+                type="color"
+                class="ml-2"
+              >
+            </label>
+            <v-text-field
+              v-model="ed.marca"
+              :label="$t('app.k2.label.brand')"
+              placeholder="Generic"
+              dense
+              hide-details
+              outlined
+            />
+            <v-text-field
+              v-model="ed.nome"
+              :label="$t('app.k2.label.name')"
+              dense
+              hide-details
+              outlined
+            />
+            <v-text-field
+              v-model="ed.tmin"
+              type="number"
+              step="5"
+              :label="$t('app.k2.central.cfs.ed_tmin')"
+              dense
+              hide-details
+              outlined
+            />
+            <v-text-field
+              v-model="ed.tmax"
+              type="number"
+              step="5"
+              :label="$t('app.k2.central.cfs.ed_tmax')"
+              dense
+              hide-details
+              outlined
+            />
+            <v-text-field
+              v-model="ed.pa"
+              :label="$t('app.k2.label.pressure')"
+              placeholder="0.04"
+              dense
+              hide-details
+              outlined
+            />
+            <v-checkbox
+              v-model="edSpoolman"
+              :label="$t('app.k2.central.cfs.ed_spoolman')"
+              dense
+              hide-details
+              class="mt-0"
+            />
+          </div>
+          <p class="k2c-dica mt-3 mb-0">
+            {{ $t('app.k2.central.cfs.ed_dica') }}
+          </p>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <app-btn @click="edAberto = false">
+            {{ $t('app.general.btn.cancel') }}
+          </app-btn>
+          <app-btn
+            color="primary"
+            :disabled="k2.ocupado"
+            :loading="edSalvando"
+            @click="salvaEditor"
+          >
+            {{ $t('app.k2.central.cfs.ed_aplicar') }}
+          </app-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </collapsable-card>
 </template>
 
@@ -266,15 +389,18 @@ import FilesMixin from '@/mixins/files'
 import K2DeviceMixin from '@/mixins/k2-device'
 import { boxAtivoTnn } from './logic'
 import {
-  aquecerValido, avaliaArquivo, cfsSlots, extrusaoCmd, fbFisicoDe, filamentoSpoolman, leitorGcode, runoutCadeia, spoolTnn,
-  type CfsSlot, type ItemArquivo
+  CFS_MATERIAIS, aquecerValido, avaliaArquivo, cfsEditCorpo, cfsSlots, extrusaoCmd, fbFisicoDe, filamentoSpoolman, leitorGcode,
+  filamentoMudou, paChave, runoutCadeia, spoolTnn,
+  type CfsEdicao, type CfsSlot, type ItemArquivo
 } from './ajustes'
+import { preVoo } from './extras'
 
-interface Spool { id: number, remaining_weight?: number, extra?: Record<string, unknown>, filament?: { id?: number } }
+interface Spool { id: number, remaining_weight?: number, extra?: Record<string, unknown>, filament?: Partial<Filamento> }
 interface Filamento { id: number, material?: string, color_hex?: string }
 
-// Completa o card nativo de filamento com o que so a pagina antiga tinha. Carregar,
-// descarregar, editar e RFID por slot continuam no card nativo (painel principal).
+// Completa o card nativo de filamento com o que so a pagina antiga tinha. Carregar e
+// descarregar continuam no card nativo (painel principal); editar o slot (material, cor,
+// temperaturas, PA) e reler o RFID ficam aqui, pelos endpoints /server/k2/cfs/*.
 @Component({})
 export default class K2CfsCard extends Mixins(K2CentralMixin, FilesMixin, K2DeviceMixin) {
   pesos: Record<string, number> = {}
@@ -293,6 +419,13 @@ export default class K2CfsCard extends Mixins(K2CentralMixin, FilesMixin, K2Devi
   exMm: string | number = 50
   exVel: string | number = 300
   exTemp: string | number = 220
+  edAberto = false
+  edTnn = ''
+  ed: CfsEdicao = { material: 'PLA', cor: '#22aa55', marca: '', nome: '', tmin: '', tmax: '', pa: '' }
+  avisos: string[] = []
+  edSpoolman = true
+  edPaAberto = '' // PA do slot ao abrir o editor: so grava pa_<material> se mudar
+  edSalvando = false
   confAuto = ''
   confTok = 0
   timer = 0
@@ -454,38 +587,45 @@ export default class K2CfsCard extends Mixins(K2CentralMixin, FilesMixin, K2Devi
   }
 
   // cria/atualiza o filament e o spool vinculado por extra.tag=TNN
+  async gravaSpoolman (s: CfsSlot) {
+    const dados = filamentoSpoolman(s)
+    const vid = await this.vendor(s.brand)
+    if (vid) dados.vendor_id = vid
+    const spool = (await this.proxy<Spool[]>('GET', '/v1/spool')).find(x => spoolTnn(x) === s.tnn)
+    let id: number
+    let acao = 'atualizado'
+    // outro material/cor = outro rolo: solta a etiqueta do antigo e cria um novo
+    const outro = !!spool?.filament && filamentoMudou(spool.filament, dados)
+    if (spool && outro) await this.proxy('PATCH', '/v1/spool/' + spool.id, { extra: { tag: JSON.stringify('') } })
+    if (spool?.filament?.id && !outro) {
+      // ja vinculado: atualiza o filament (mantem o peso do spool)
+      await this.proxy('PATCH', '/v1/filament/' + spool.filament.id, dados)
+      id = spool.id
+    } else {
+      let fil: Filamento | undefined
+      try {
+        fil = (await this.proxy<Filamento[]>('GET', '/v1/filament')).find(f =>
+          (f.material || '').toUpperCase() === String(dados.material).toUpperCase() &&
+          (f.color_hex || '').toUpperCase() === (dados.color_hex || ''))
+      } catch { /* sem lista: cria */ }
+      // filament reaproveitado nao e reescrito: outros rolos podem usar
+      if (!fil) fil = await this.proxy<Filamento>('POST', '/v1/filament', { density: 1.24, ...dados })
+      id = (await this.proxy<Spool>('POST', '/v1/spool', {
+        filament_id: fil.id, initial_weight: 1000, remaining_weight: 1000, extra: { tag: JSON.stringify(s.tnn) }
+      })).id
+      acao = 'criado'
+    }
+    this.k2Log('[SPOOLMAN] spool ' + acao + ' (#' + id + ') vinculado a ' + s.tnn)
+    this.lePesos()
+  }
+
   async sincroniza (s: CfsSlot) {
     if (k2c.ocupado || !s.type) return
     if (!(await this.k2Confirma(this.$t('app.k2.central.ajustes.msg.sincronizar', { tnn: s.tnn }).toString()))) return
     if (k2c.ocupado) return
     this.k2Trava(true)
     try {
-      const dados = filamentoSpoolman(s)
-      const vid = await this.vendor(s.brand)
-      if (vid) dados.vendor_id = vid
-      const spool = (await this.proxy<Spool[]>('GET', '/v1/spool')).find(x => spoolTnn(x) === s.tnn)
-      let id: number
-      let acao = 'atualizado'
-      if (spool?.filament?.id) {
-        // ja vinculado: atualiza o filament (mantem o peso do spool)
-        await this.proxy('PATCH', '/v1/filament/' + spool.filament.id, dados)
-        id = spool.id
-      } else {
-        let fil: Filamento | undefined
-        try {
-          fil = (await this.proxy<Filamento[]>('GET', '/v1/filament')).find(f =>
-            (f.material || '').toUpperCase() === String(dados.material).toUpperCase() &&
-            (f.color_hex || '').toUpperCase() === (dados.color_hex || ''))
-        } catch { /* sem lista: cria */ }
-        if (fil) await this.proxy('PATCH', '/v1/filament/' + fil.id, dados)
-        else fil = await this.proxy<Filamento>('POST', '/v1/filament', { density: 1.24, ...dados })
-        id = (await this.proxy<Spool>('POST', '/v1/spool', {
-          filament_id: fil.id, initial_weight: 1000, remaining_weight: 1000, extra: { tag: JSON.stringify(s.tnn) }
-        })).id
-        acao = 'criado'
-      }
-      this.k2Log('[SPOOLMAN] spool ' + acao + ' (#' + id + ') vinculado a ' + s.tnn)
-      this.lePesos()
+      await this.gravaSpoolman(s)
     } catch (e) {
       this.k2Log('// Spoolman nao sincronizado: ' + (e as Error).message)
       this.k2Status(this.$tc('app.k2.central.ajustes.st.falha_salvar'), (e as Error).message, 'err')
@@ -494,15 +634,104 @@ export default class K2CfsCard extends Mixins(K2CentralMixin, FilesMixin, K2Devi
     }
   }
 
-  // ---------- Ferramentas do CFS ----------
-  // Releitura de RFID pela 9999 (nao move hardware)
-  async relerRfid () {
+  // ---------- Editor do slot ----------
+  meta (s: CfsSlot) {
+    const m: string[] = []
+    if (s.tmin || s.tmax) m.push((s.tmin || '?') + '–' + (s.tmax || '?') + '°C')
+    if (s.pa) m.push('PA ' + s.pa.toFixed(3))
+    return m.join(' · ')
+  }
+
+  get edMateriais () {
+    return CFS_MATERIAIS.includes(this.ed.material) ? CFS_MATERIAIS : [this.ed.material, ...CFS_MATERIAIS]
+  }
+
+  abreEditor (s: CfsSlot) {
+    this.edTnn = s.tnn
+    this.ed = {
+      material: (s.type || 'PLA').toUpperCase(),
+      cor: s.cor && /^#[0-9a-f]{6}$/i.test(s.cor) ? s.cor.toLowerCase() : '#22aa55',
+      marca: s.brand || '',
+      nome: s.name || '',
+      tmin: s.tmin ?? '',
+      tmax: s.tmax ?? '',
+      pa: s.pa ?? ''
+    }
+    this.edPaAberto = String(this.ed.pa)
+    this.edAberto = true
+  }
+
+  // grava no firmware (arquivos + porta 9999), liga o PA ao START_PRINT e atualiza o Spoolman
+  async salvaEditor () {
     if (k2c.ocupado) return
-    const tnns = this.presentes.map(s => s.tnn)
+    const tnn = this.edTnn
+    const r = cfsEditCorpo(tnn, this.ed)
+    if ('erro' in r) {
+      this.k2Status(this.$tc('app.k2.central.ajustes.st.falha_salvar'), this.$tc('app.k2.central.cfs.ed_erro_' + r.erro), 'err')
+      return
+    }
+    const c = r.corpo
+    // editar o slot que esta imprimindo muda a cadeia de runout no meio do print
+    const bay = this.$typedState.printer.printer.box?.['T' + tnn[1]]?.filament
+    if (bay === tnn[2] && this.$typedState.printer.printer.print_stats?.state === 'printing') {
+      this.k2Status(this.$tc('app.k2.central.ajustes.st.falha_salvar'), this.$tc('app.k2.central.pre.slot_em_uso'), 'err')
+      return
+    }
+    this.k2Trava(true)
+    this.edSalvando = true
+    try {
+      const res = await this.k2Api<{ enviado_9999?: boolean }>('post', '/server/k2/cfs/edit', c)
+      this.k2Log('// Slot ' + tnn + ' editado' + (res.enviado_9999 ? ' e sincronizado AO VIVO pela porta 9999' : ' (9999 falhou: pode precisar de restart)'))
+      // PA do slot -> pa_<material-base> no save_variables (o START_PRINT aplica sozinho).
+      // SAVE_VARIABLE e liberado com impressao em curso, como na pagina antiga.
+      const chave = c.pressure && String(this.ed.pa).trim() !== this.edPaAberto ? paChave(c.materialType) : null
+      if (chave) {
+        try {
+          await this.k2Gcode('SAVE_VARIABLE VARIABLE=' + chave + ' VALUE=' + c.pressure, 1)
+          this.k2Log('// PA ' + c.pressure + ' salvo p/ START_PRINT (' + chave + ')')
+        } catch (e) {
+          this.k2Log('// PA salvo no CFS, mas ' + chave + ' falhou: ' + (e as Error).message)
+        }
+      }
+      // Spoolman e best-effort: fora do ar nao desfaz a edicao do CFS
+      if (this.edSpoolman) {
+        try {
+          await this.gravaSpoolman({
+            tnn,
+            present: true,
+            type: c.materialType,
+            cor: c.color,
+            brand: c.brand || null,
+            name: c.name || null,
+            tmin: c.minTemp ?? null,
+            tmax: c.maxTemp ?? null,
+            pa: null
+          })
+        } catch (e) {
+          this.k2Log('// Spoolman nao sincronizado: ' + (e as Error).message + ' (edicao do CFS ok)')
+        }
+      }
+      this.edAberto = false
+      this.k2Status(this.$t('app.k2.central.cfs.st_editado', { tnn }).toString(),
+        this.$tc('app.k2.central.cfs.' + (res.enviado_9999 ? 'det_vivo' : 'det_sem9999')), res.enviado_9999 ? 'on' : 'err')
+    } catch (e) {
+      this.k2Log('!! editar ' + tnn + ': ' + (e as Error).message)
+      this.k2Status(this.$tc('app.k2.central.ajustes.st.falha_salvar'), (e as Error).message, 'err')
+    } finally {
+      this.edSalvando = false
+      this.k2Trava(false)
+    }
+  }
+
+  // ---------- Ferramentas do CFS ----------
+  // Releitura de RFID pela 9999 (nao move hardware), de um slot ou de todos os presentes
+  async rfid (tnns: string[]) {
+    if (k2c.ocupado) return
     this.k2Log('// RFID: relendo ' + tnns.length + ' slot(s) pela porta 9999...')
     for (const tnn of tnns) {
       try {
-        await this.k2Api('post', '/server/k2/cfs/rfid', { tnn })
+        const r = await this.k2Api<{ ok?: boolean }>('post', '/server/k2/cfs/rfid', { tnn })
+        if (!r.ok) this.k2Log('!! RFID ' + tnn + ': a porta 9999 nao aceitou o pedido')
       } catch (e) {
         this.k2Log('!! RFID ' + tnn + ': ' + (e as Error).message)
       }
@@ -581,11 +810,12 @@ export default class K2CfsCard extends Mixins(K2CentralMixin, FilesMixin, K2Devi
   async confere (path: string, auto: boolean) {
     const tok = ++this.confTok
     this.itens = []
+    this.avisos = []
     if (!path) { this.resultado = this.$tc('app.k2.central.ajustes.st.escolha'); return }
     if (!this.deviceReady) { this.resultado = this.$tc('app.k2.central.ajustes.st.sem_cfs'); return }
     const lendo = this.$t('app.k2.central.ajustes.st.lendo', { f: path }).toString()
     this.resultado = lendo
-    let lido: { ordem: number[], tipos: string[] | null }
+    let lido: { ordem: number[], tipos: string[] | null, placa: string | null }
     try {
       lido = await this.leArquivo(path, pc => { if (tok === this.confTok) this.resultado = lendo + ' ' + pc + '%' })
     } catch (e) {
@@ -600,6 +830,11 @@ export default class K2CfsCard extends Mixins(K2CentralMixin, FilesMixin, K2Devi
     else if (erros.length) k = 'com_erro'
     else if (itens.some(x => x.nivel === 'aviso')) k = 'confira'
     this.itens = itens
+    this.avisos = preVoo(
+      { placa: lido.placa, mat: (lido.tipos && lido.tipos[lido.ordem[0] || 0]) || '', tnns: itens.map(x => x.tnn) },
+      this.$typedState.printer.printer.save_variables?.variables || {},
+      this.$typedState.printer.printer.box
+    ).map(a => this.$t('app.k2.central.pre.' + a.codigo, { ...a }).toString())
     this.resultado = path + ': ' + this.$t('app.k2.central.ajustes.st.' + k, { n: erros.length || itens.length }).toString()
     this.k2Log('// CFS x arquivo ' + path + ': ' + (itens.length ? itens.map(x => x.tnn + '=' + x.nivel).join(' ') : 'sem slots'))
     if (auto) {
@@ -645,5 +880,6 @@ export default class K2CfsCard extends Mixins(K2CentralMixin, FilesMixin, K2Devi
 </script>
 
 <style lang="scss">
+.k2c-ed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: center; }
 .k2c-sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid #999; flex: none; }
 </style>

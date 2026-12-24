@@ -93,7 +93,13 @@ export default class K2BeltCard extends Mixins(K2CentralMixin) {
     if (k2c.ocupado) return
     if (!(await this.k2NaoImprimindo())) { this.k2Log(this.$tc('app.k2.central.log.impressao_abortado')); return }
     const cmds = beltCmds(this.x, this.y)
-    if (!cmds.length) { this.k2Log(this.$tc('app.k2.central.log.belt_informe')); return }
+    if (!cmds.length) {
+      // o console nao fica mais na mesma tela: o aviso vai tambem para a barra de status
+      const msg = this.$tc('app.k2.central.log.belt_informe')
+      this.k2Status(this.$tc('app.k2.central.st.bloqueado'), msg.replace(/^!! /, ''), 'err')
+      this.k2Log(msg)
+      return
+    }
     if (!(await this.k2Confirma(this.$t('app.k2.central.msg.belt', { x: cmds.map(c => c.eixo + '=' + c.v + 'N').join(' ') }).toString()))) return
     this.k2Trava(true)
     try {

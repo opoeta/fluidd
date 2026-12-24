@@ -181,7 +181,9 @@ export default class K2DxcCard extends Mixins(K2DxcMixin) {
 
   async roda (tool: string) {
     if (k2c.ocupado || !(await this.k2Autoriza(this.$t('app.k2.central.ajustes.msg.tool', { cmd: tool }).toString()))) return
-    this.k2Roda(dxcToolCmd(tool), 'DXC2: ' + tool, 12, () => this.dxcAtualiza())
+    // carregar sem home deixa o cabecote sem posicao e derruba o Klipper: G28 antes do T<n>
+    const pre = /^T\d$/.test(tool) ? await this.k2PrefixoHome() : ''
+    this.k2Roda(pre + dxcToolCmd(tool), 'DXC2: ' + tool, 12, () => this.dxcAtualiza())
   }
 }
 </script>

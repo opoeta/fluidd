@@ -38,7 +38,7 @@
           {{ $t('app.k2.central.btn.remedir') }}
         </app-btn>
         <app-btn
-          :disabled="k2.ocupado"
+          :disabled="k2.ocupado || k2.perfAtivo"
           @click="reler"
         >
           <v-icon left>
@@ -112,6 +112,7 @@
       <div class="k2c-botoes mt-3">
         <app-btn
           color="primary"
+          :disabled="k2.ocupado"
           @click="togglePerf"
         >
           {{ $t('app.k2.central.btn.perf') }}
@@ -124,19 +125,19 @@
         </app-btn>
         <app-btn
           :disabled="k2.ocupado || k2.perfAtivo"
-          @click="papelAberto = !papelAberto"
+          @click="k2.papelAberto = !k2.papelAberto"
         >
           {{ $t('app.k2.central.btn.papel') }}
         </app-btn>
       </div>
 
       <k2-perf-wizard
-        v-if="perfAberto"
+        v-if="k2.perfAberto"
         @fechar="perfFecha"
       />
       <k2-paper-panel
-        v-if="papelAberto"
-        @fechar="papelAberto = false"
+        v-if="k2.papelAberto"
+        @fechar="k2.papelAberto = false"
       />
     </v-card-text>
   </collapsable-card>
@@ -152,8 +153,6 @@ import { CANTOS, cardDoCanto, gaugeSVG, graus, nivelVeredito, zBase, ZTILT_CMD, 
 
 @Component({ components: { K2PerfWizard, K2PaperPanel } })
 export default class K2ScrewsCard extends Mixins(K2CentralMixin) {
-  perfAberto = false
-  papelAberto = false
   relogio = 0
 
   mounted () {
@@ -198,7 +197,7 @@ export default class K2ScrewsCard extends Mixins(K2CentralMixin) {
     if (d.spread == null) return ''
     return d.spread > 0.03
       ? this.$t('app.k2.central.label.instavel', { d: d.spread.toFixed(3) }).toString()
-      : this.$t('app.k2.central.label.entre_passes', { d: d.spread.toFixed(3), n: k2c.medAgg ? k2c.medAgg.n : '?' }).toString()
+      : this.$t('app.k2.central.label.entre_passes', { d: d.spread.toFixed(3), n: k2c.medAgg ? k2c.medAgg.n : k2c.nivelPasses || '?' }).toString()
   }
 
   grausTxt (raw: string) {
@@ -286,20 +285,23 @@ export default class K2ScrewsCard extends Mixins(K2CentralMixin) {
   }
 
   async togglePerf () {
-    if (this.perfAberto) {
+    // com comando em curso, abrir/fechar destravaria os botoes com a sonda em movimento
+    if (k2c.ocupado) return
+    if (k2c.perfAberto) {
       if (k2c.perfAtivo && !(await this.k2Confirma(this.$tc('app.k2.central.msg.fechar_wizard')))) return
       this.perfFecha()
       return
     }
     k2c.perfAtivo = false
     this.k2Trava(false)
-    this.perfAberto = true
+    k2c.perfNovo = true
+    k2c.perfAberto = true
   }
 
   perfFecha () {
     k2c.perfAtivo = false
     this.k2Trava(false)
-    this.perfAberto = false
+    k2c.perfAberto = false
   }
 }
 </script>

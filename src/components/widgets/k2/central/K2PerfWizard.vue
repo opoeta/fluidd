@@ -90,6 +90,7 @@
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
 import K2CentralMixin, { k2c } from './K2CentralMixin'
+import { k2Estado } from './estado'
 import { CANTOS, MM_VOLTA_M4, SLIP_LIMIAR, graus, nivelaCmd, perfAvalia, perfNum, type Canto } from './logic'
 
 // Nivelamento Perfeito: zero mecanico (aperta -> solta N voltas) + curso/fuga por
@@ -99,19 +100,41 @@ import { CANTOS, MM_VOLTA_M4, SLIP_LIMIAR, graus, nivelaCmd, perfAvalia, perfNum
 type Estado = 'intro' | 'falhou' | 'medir' | 'ajusta' | 'feito' | 'bottom' | 'loosen' | 'slip' | 'calib'
 type Botao = { txt: string, fn: () => unknown, principal?: boolean }
 
+const perf = k2Estado(() => ({
+  estado: 'intro' as Estado,
+  modo: 'nivela' as 'nivela' | 'direto' | 'fuga',
+  marcado: [] as Canto[],
+  base: null as Record<string, number> | null,
+  mmv: {} as Record<string, number>,
+  slipIdx: 0,
+  slipFase: 'aperta' as 'aperta' | 'solta',
+  voltas: 4,
+  bed: 60,
+  noz: 140,
+  falha: null as [string, boolean, boolean?] | null
+}))
+
 @Component({})
-export default class K2PerfWizard extends Mixins(K2CentralMixin) {
-  estado: Estado = 'intro'
-  modo: 'nivela' | 'direto' | 'fuga' = 'nivela'
-  marcado: Canto[] = []
-  base: Record<string, number> | null = null
-  mmv: Record<string, number> = {}
-  slipIdx = 0
-  slipFase: 'aperta' | 'solta' = 'aperta'
-  voltas = 4
-  bed = 60
-  noz = 140
-  falha: [string, boolean, boolean?] | null = null
+export default class K2PerfWizard extends Mixins(K2CentralMixin, perf.mixin) {
+  declare estado: Estado
+  declare modo: 'nivela' | 'direto' | 'fuga'
+  declare marcado: Canto[]
+  declare base: Record<string, number> | null
+  declare mmv: Record<string, number>
+  declare slipIdx: number
+  declare slipFase: 'aperta' | 'solta'
+  declare voltas: number
+  declare bed: number
+  declare noz: number
+  declare falha: [string, boolean, boolean?] | null
+
+  // aberto pelo botao = comeca do zero (mantem as temperaturas e voltas digitadas);
+  // remontado no meio (queda do websocket) = continua de onde estava
+  created () {
+    if (!k2c.perfNovo) return
+    k2c.perfNovo = false
+    perf.zera(['voltas', 'bed', 'noz'])
+  }
 
   ordem = CANTOS
 

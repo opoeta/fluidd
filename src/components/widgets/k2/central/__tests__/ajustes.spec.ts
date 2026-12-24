@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DXC_UNLOAD, aquecerValido, avaliaArquivo, extrusaoCmd, cfsSlots, dxcToolCmd, dxcValida, fbFisicoDe, filamentoSpoolman, leitorGcode,
+  filamentoMudou,
+  DXC_UNLOAD, aquecerValido, cfsEditCorpo, paChave, avaliaArquivo, extrusaoCmd, cfsSlots, dxcToolCmd, dxcValida, fbFisicoDe, filamentoSpoolman, leitorGcode,
   runoutCadeia, spoolTnn, trocaValida
 } from '../ajustes'
 import type { K2Slot } from '@/store/k2Device/types'
@@ -77,5 +78,44 @@ describe('extrusao manual', () => {
 
   it('aquecer so entre 150 e 300', () => {
     expect([149, 150, 300, 301].map(aquecerValido)).toEqual([false, true, true, false])
+  })
+})
+
+describe('Editor do slot do CFS', () => {
+  const f = { material: 'petg-cf', cor: '#22AA55', marca: ' Creality ', nome: '', tmin: '', tmax: '', pa: '' }
+
+  it('monta o corpo do POST /server/k2/cfs/edit so com o que foi preenchido', () => {
+    expect(cfsEditCorpo('T1A', f)).toEqual({ corpo: { tnn: 'T1A', materialType: 'PETG-CF', color: '#22aa55', name: '', brand: 'Creality' } })
+    expect(cfsEditCorpo('T2D', { ...f, tmin: '220', tmax: 270, pa: '0,045' })).toEqual({
+      corpo: { tnn: 'T2D', materialType: 'PETG-CF', color: '#22aa55', name: '', brand: 'Creality', minTemp: 220, maxTemp: 270, pressure: '0.045' }
+    })
+  })
+
+  it('recusa slot, material, cor, temperatura e PA invalidos', () => {
+    expect(cfsEditCorpo('T5A', f)).toEqual({ erro: 'tnn' })
+    expect(cfsEditCorpo('T1A', { ...f, material: 'PLA;M112' })).toEqual({ erro: 'material' })
+    expect(cfsEditCorpo('T1A', { ...f, cor: 'red' })).toEqual({ erro: 'cor' })
+    expect(cfsEditCorpo('T1A', { ...f, tmin: '100' })).toEqual({ erro: 'temp' })
+    expect(cfsEditCorpo('T1A', { ...f, tmin: '250', tmax: '240' })).toEqual({ erro: 'temp' })
+    expect(cfsEditCorpo('T1A', { ...f, tmax: '220.5' })).toEqual({ erro: 'temp' })
+    expect(cfsEditCorpo('T1A', { ...f, pa: '1.5' })).toEqual({ erro: 'pa' })
+    expect(cfsEditCorpo('T1A', { ...f, pa: '0.04 ; G28' })).toEqual({ erro: 'pa' })
+  })
+
+  it('PA vai para a chave do material-base que o START_PRINT le', () => {
+    expect(paChave('PETG-CF')).toBe('pa_petg')
+    expect(paChave('Hyper PLA')).toBe('pa_hyper')
+    expect(paChave('PLA')).toBe('pa_pla')
+    expect(paChave('-')).toBeNull()
+  })
+})
+
+describe('filamentoMudou', () => {
+  const antigo = { material: 'PLA', color_hex: 'FF0000' }
+  it('rolo trocado vs mesma edicao', () => {
+    expect(filamentoMudou(antigo, { material: 'PETG', color_hex: 'FF0000' })).toBe(true)
+    expect(filamentoMudou(antigo, { material: 'PLA', color_hex: '000000' })).toBe(true)
+    expect(filamentoMudou(antigo, { material: 'pla', color_hex: 'ff0000' })).toBe(false)
+    expect(filamentoMudou({}, { material: 'PLA', color_hex: '000000' })).toBe(false)
   })
 })

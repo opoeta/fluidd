@@ -287,6 +287,7 @@
 import { Component, Mixins, Watch } from 'vue-property-decorator'
 import K2DxcMixin from './K2DxcMixin'
 import { k2c } from './K2CentralMixin'
+import { k2Estado } from './estado'
 import { DXC_UNLOAD, idxTnn } from './ajustes'
 
 const PADRAO: Record<string, number> = {
@@ -295,17 +296,34 @@ const PADRAO: Record<string, number> = {
 
 // Ordem segura (ref. Tinman): mecanica, corte, engate, retracao, temperatura, teste.
 // Nada roda sozinho: cada corte/troca e disparado e assistido.
+const wiz = k2Estado(() => ({
+  passo: 0,
+  itens: [false, false, false, false, false],
+  campos: {} as Record<string, string>,
+  slotN: 0,
+  como: false,
+  leu: false,
+  iniciado: false
+}))
+
 @Component({})
-export default class K2DxcWizardCard extends Mixins(K2DxcMixin) {
+export default class K2DxcWizardCard extends Mixins(K2DxcMixin, wiz.mixin) {
   passos = ['ativar', 'mecanica', 'corte', 'engate', 'retracao', 'temp', 'teste']
-  passo = 0
-  itens = [false, false, false, false, false]
-  campos: Record<string, string> = {}
-  slotN = 0
-  como = false
+  declare passo: number
+  declare itens: boolean[]
+  declare campos: Record<string, string>
+  declare slotN: number
+  declare como: boolean
+  declare leu: boolean
+  declare iniciado: boolean
   slotItens = [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ value: i, text: idxTnn(i) + ' (T' + i + ')' }))
 
+  // so na 1a vez: remontado (queda do websocket), o assistente continua no mesmo passo
   created () {
+    // remontado: a 1a leitura do box.cfg pode ter chegado com o card fora da tela
+    if (this.iniciado) return this.onLido(this.dxc.lido === true)
+    this.iniciado = true
+    this.leu = this.dxc.lido === true
     this.vai(0)
   }
 
@@ -336,8 +354,11 @@ export default class K2DxcWizardCard extends Mixins(K2DxcMixin) {
   }
 
   // 1a leitura do box.cfg chegando depois: atualiza os padroes
+  // So na 1a leitura boa: uma falha de rede no meio nao pode apagar o que foi digitado.
   @Watch('dxc.lido')
-  onLido () {
+  onLido (v: boolean | null) {
+    if (!v || this.leu) return
+    this.leu = true
     this.preenche()
   }
 

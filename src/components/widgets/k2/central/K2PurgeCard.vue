@@ -45,7 +45,7 @@
           class="k2c-num"
         />
         <app-btn
-          :disabled="k2.ocupado || !dispo"
+          :disabled="k2.ocupado || !dispo || String(mm).trim() === ''"
           @click="trocaSet(Math.round(+mm))"
         >
           {{ $t('app.k2.central.ajustes.btn.aplicar') }}

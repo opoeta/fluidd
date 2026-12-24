@@ -91,6 +91,13 @@ export default class ScrewsTiltAdjustDialog extends Mixins(StateMixin, ToolheadM
 
   @Watch('hasScrewsTiltAdjustResults')
   onHasScrewsTiltAdjustResults (value: boolean) {
+    // K2: a Central tem os proprios cards e mede em 2-3 passes; este dialogo cobriria a medicao.
+    // Ela le o resultado direto da impressora: limpar a copia do store mantem o dialogo
+    // funcionando nas outras paginas.
+    if (value && this.$route.name === 'central') {
+      this.$typedCommit('printer/setClearScrewsTiltAdjust')
+      return
+    }
     this.screwsTiltAdjustDialogOpen = (
       value &&
       this.showScrewsTiltAdjustDialogAutomatically &&

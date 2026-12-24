@@ -36,6 +36,7 @@
       >
         <k2-pa-card class="mb-2 mb-md-4" />
         <k2-extrusion-card class="mb-2 mb-md-4" />
+        <k2-primeira-camada-card class="mb-2 mb-md-4" />
         <k2-velocity-card class="mb-2 mb-md-4" />
       </v-col>
     </v-row>
@@ -52,9 +53,10 @@ import K2PidCard from './K2PidCard.vue'
 import K2PaCard from './K2PaCard.vue'
 import K2ExtrusionCard from './K2ExtrusionCard.vue'
 import K2VelocityCard from './K2VelocityCard.vue'
+import K2PrimeiraCamadaCard from './K2PrimeiraCamadaCard.vue'
 
 @Component({
-  components: { K2StatusCard, K2StepsCard, K2BeltCard, K2ShaperCard, K2PidCard, K2PaCard, K2ExtrusionCard, K2VelocityCard }
+  components: { K2StatusCard, K2StepsCard, K2BeltCard, K2ShaperCard, K2PidCard, K2PaCard, K2ExtrusionCard, K2VelocityCard, K2PrimeiraCamadaCard }
 })
 export default class K2CalibrationTab extends Vue {}
 </script>

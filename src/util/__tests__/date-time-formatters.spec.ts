@@ -1,6 +1,12 @@
 import dateTimeFormatters from '../date-time-formatters'
 import { timeTravel } from '@/../tests/unit/utils'
 
+// Os textos esperados sao em ingles: fixa o idioma, que por padrao segue o do sistema.
+vi.mock('@/plugins/i18n', async importOriginal => ({
+  ...await importOriginal<typeof import('@/plugins/i18n')>(),
+  getAllLocales: () => ['en']
+}))
+
 const buildTestDateTimeFormatters = (dateFormatName: string = '', timeFormatName: string = '') => dateTimeFormatters(
   () => dateFormatName,
   () => timeFormatName

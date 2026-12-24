@@ -372,6 +372,35 @@ export function zcMatAtual (vars: Vars): string | { fora: string } | null {
   return ZC_MATS.indexOf(up) >= 0 ? up : { fora: up }
 }
 
+// valor do mesh no ponto (bilinear na mesh_matrix); null se nao der pra calcular
+export function meshNoPonto (m: { mesh_matrix?: number[][], mesh_min?: number[], mesh_max?: number[] } | null | undefined, x: number, y: number) {
+  const g = m?.mesh_matrix
+  const a = m?.mesh_min
+  const b = m?.mesh_max
+  if (!g || g.length < 2 || !g[0] || g[0].length < 2 || !a || !b || !(b[0] > a[0]) || !(b[1] > a[1])) return null
+  const f = (v: number, lo: number, hi: number, n: number) => Math.min(Math.max((v - lo) / (hi - lo), 0), 1) * (n - 1)
+  const px = f(x, a[0], b[0], g[0].length)
+  const py = f(y, a[1], b[1], g.length)
+  const i = Math.min(Math.floor(px), g[0].length - 2)
+  const j = Math.min(Math.floor(py), g.length - 2)
+  const dx = px - i
+  const dy = py - j
+  return (g[j][i] * (1 - dx) + g[j][i + 1] * dx) * (1 - dy) + (g[j + 1][i] * (1 - dx) + g[j + 1][i + 1] * dx) * dy
+}
+
+// Salvar o offset com o bico a mais de 60 mm do centro (175,175 na K2 Plus) absorve o erro
+// local do mesh: devolve os dados do aviso, ou null perto do centro / sem posicao.
+export function longeDoCentro (pos: unknown, mesh: Parameters<typeof meshNoPonto>[0]) {
+  if (!Array.isArray(pos) || !isFinite(pos[0]) || !isFinite(pos[1])) return null
+  const d = Math.hypot(pos[0] - 175, pos[1] - 175)
+  return d > 60 ? { d, x: pos[0] as number, y: pos[1] as number, z: meshNoPonto(mesh, pos[0], pos[1]) } : null
+}
+
+// O START_PRINT so aplica o offset da combinacao no fim do preparo: antes do 1o filamento
+// extrudado o valor lido ainda e o da impressao anterior (ou 0).
+export const offsetAindaNaoAplicado = (ps: { state?: string, filament_used?: number } | undefined) =>
+  ps?.state === 'printing' && !(Number(ps.filament_used) > 0)
+
 export const zcSalvarCmd = (k: string, v: number) => 'SAVE_VARIABLE VARIABLE=' + k + ' VALUE=' + v.toFixed(3)
 export const zcLimparCmd = (k: string) => 'SAVE_VARIABLE VARIABLE=' + k + ' VALUE=None'
 export const zcAplicarCmd = (v: number, homedZ: boolean) => 'SET_GCODE_OFFSET Z=' + v.toFixed(3) + (homedZ ? ' MOVE=1' : '')

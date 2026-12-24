@@ -2,6 +2,7 @@
 // test_guardas.js do k2-improvements), mais os scripts G-code que precisam ser identicos.
 import {
   agrega, boxAtivoTnn, boxMaterialZc, calValida, cardDoCanto, ehRede, ehReinicio, livreImprimindo,
+  longeDoCentro, meshNoPonto, offsetAindaNaoAplicado,
   meshParcial, nivelRawDeDiff, nivelVeredito, papelCoords, papelEstadoMudou, papelJogAlvo, papelNudgeAlvo,
   papelNum, papelRestaura, papelVaiScript, perfAvalia, perfNum, placasDeVars, precisaDesempate,
   resultadosDoAgg, soakCmd, zcMatAtual, zcNome, zcSalvoDe, zwPatch, zwPreparo, zwSoak, PAPEL_FIM_CMD,
@@ -219,5 +220,32 @@ describe('CFS (objeto box)', () => {
     expect(boxMaterialZc(box)).toBe('PLA')
     expect(boxAtivoTnn({ T1: { filament: 'A', vender: ['none'] } })).toBeNull()
     expect(boxAtivoTnn(undefined)).toBeNull()
+  })
+})
+
+describe('Salvar o Z-offset durante a impressao', () => {
+  const mesh = { mesh_matrix: [[0, 0.1], [0.2, 0.3]], mesh_min: [0, 0], mesh_max: [350, 350] }
+
+  it('mesh bilinear no ponto', () => {
+    expect(meshNoPonto(mesh, 0, 0)).toBeCloseTo(0)
+    expect(meshNoPonto(mesh, 350, 350)).toBeCloseTo(0.3)
+    expect(meshNoPonto(mesh, 175, 175)).toBeCloseTo(0.15)
+    expect(meshNoPonto(null, 1, 1)).toBeNull()
+  })
+
+  it('avisa so longe do centro', () => {
+    expect(longeDoCentro([175, 200, 0.2], mesh)).toBeNull()
+    expect(longeDoCentro(undefined, mesh)).toBeNull()
+    const l = longeDoCentro([350, 175, 0.2], mesh)
+    expect(l?.d).toBeCloseTo(175)
+    expect(l?.z).toBeCloseTo(0.2)
+  })
+
+  it('recusa enquanto o START_PRINT prepara', () => {
+    expect(offsetAindaNaoAplicado({ state: 'printing', filament_used: 0 })).toBe(true)
+    expect(offsetAindaNaoAplicado({ state: 'printing', filament_used: 12.5 })).toBe(false)
+    expect(offsetAindaNaoAplicado({ state: 'paused', filament_used: 0 })).toBe(false)
+    expect(offsetAindaNaoAplicado({ state: 'standby' })).toBe(false)
+    expect(offsetAindaNaoAplicado(undefined)).toBe(false)
   })
 })

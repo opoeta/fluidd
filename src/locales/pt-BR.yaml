@@ -1,6 +1,78 @@
 app:
   k2:
     central:
+      diario:
+        titulo: 'Diário'
+        atualizar: 'Atualizar'
+        limpar: 'Limpar'
+        vazio: 'Nenhuma falha registrada.'
+        confirma_limpar: 'Apagar todo o diário e a contagem por slot?'
+        quando: 'Quando'
+        tipo: 'Tipo'
+        codigo: 'Código'
+        slot: 'Slot'
+        z: 'Z'
+        temps: 'Bico/alvo · mesa'
+        tipo_pausa: 'Pausa'
+        tipo_erro: 'Erro'
+        tipo_queda: 'Klipper caiu'
+        detalhe: 'camada {c} · {m} m usados'
+        sensor: 'Sensor do cabeçote'
+        umidade: 'Umidade do CFS'
+        trocas: 'Trocas'
+        falhas: 'Falhas'
+      atol:
+        titulo: 'Falha de filamento ({c})'
+        cod_831: 'Comunicação com o CFS falhou. Confira o cabo 485 entre as caixas.'
+        cod_836: 'Entupimento entre o CFS e o sensor. Procure dobra no tubo e ponta deformada.'
+        cod_839: 'O filamento não chegou ao cabeçote. Procure dobra no tubo e ponta deformada.'
+        cod_844: 'O CFS ficou com estado antigo depois de uma falha.'
+        cod_846: 'A roda do CFS mediu menos filamento que o extrusor pediu. Confira se o rolo gira solto e meça o extrusor (card 8).'
+        cod_863: 'O recuo terminou, mas o sensor ainda vê filamento. Sobrou um pedaço no cabeçote.'
+        cod_865: 'O filamento não saiu da conexão. Sobrou um pedaço no cabeçote.'
+        imprimindo: 'Impressão em andamento: nada é feito daqui.'
+        passos_pausa: 'Impressão pausada: não reinicie nem faça homing, a peça seria perdida. Aqueça, tire o pedaço preso com pinça, empurre o filamento até o sensor ver e toque em Continuar uma vez só.'
+        passos_livre: '1) Aquecer. 2) Cortar e descarregar. 3) Se sobrar pedaço, tirar com pinça até o sensor ficar sem filamento. 4) Reiniciar firmware e Homing. 5) Carregar o slot.'
+        sensor: 'Sensor do cabeçote'
+        bico: 'Bico'
+        com: 'com filamento'
+        sem: 'sem filamento'
+        aquecer: 'Aquecer 220 °C'
+        continuar: 'Continuar'
+        descarregar: 'Cortar e descarregar'
+        reiniciar: 'Reiniciar firmware'
+        home: 'Homing'
+        carregar: 'Carregar slot'
+        desligar: 'Desligar bico'
+        falhou: 'Ação falhou'
+        conf_continuar: 'Continuar a impressão agora? O filamento precisa estar até o extrusor e o bico limpo.'
+        conf_descarregar: 'Cortar e descarregar o filamento do cabeçote? A máquina vai se mover: a mesa precisa estar vazia.'
+        conf_reiniciar: 'Reiniciar o firmware do Klipper? Os aquecedores desligam e os eixos perdem o homing.'
+      pre:
+        sem_zoff: 'Sem Z-offset salvo para {mat} na placa {placa}.'
+        umidade: 'Umidade do {caixa} em {v}%: filamento úmido pinga e entope.'
+        slot_em_uso: 'Este slot está imprimindo agora. Edite depois do print.'
+      prim:
+        titulo: 'Teste de 1ª camada'
+        dica: 'Imprime quadrados com Z-offset diferente. Julgue só depois de descolar; o número de tracinhos identifica cada quadrado.'
+        slot: 'Slot'
+        material: 'Material'
+        placa: 'Placa'
+        noz: 'Bico (°C)'
+        bed: 'Mesa (°C)'
+        centro: 'Z central'
+        passo: 'Passo (mm)'
+        qtd: 'Quadrados (3–5)'
+        valores: 'Offsets: {v}'
+        imprimir: 'Enviar e imprimir'
+        escolha: 'Qual ficou melhor? Toque para salvar o Z-offset:'
+        confirma: 'Imprimir o teste agora com {tnn} ({mat}), bico {noz} °C, mesa {bed} °C, placa {placa}? A placa precisa estar limpa e vazia.'
+        enviado: 'Enviado. A impressão começou.'
+        salvar: 'Salvar Z-offset {z} para {mat} na placa {placa}?'
+        salvo: 'Z-offset {z} salvo'
+        erro_temp: 'Temperaturas fora da faixa (bico 170–300, mesa 0–110).'
+        erro_passo: 'Use passo de 0,005 a 0,05 e de 3 a 5 quadrados.'
+        erro_faixa: 'Offsets fora de -0,15 a +0,3 mm.'
       title:
         aba_nivelamento: 'Nivelamento'
         parafusos: '4 · Nivelamento dos parafusos'
@@ -214,6 +286,7 @@ app:
         limpar: 'Limpar o offset salvo de {combo}? O START_PRINT volta pra soma legada do overrides (normalmente 0).'
         salvar: 'Salvar o offset ATUAL ({v} mm) para {mat} + placa {placa}? O START_PRINT vai aplicar esse valor sozinho em TODA impressao dessa combinacao (persiste apos restart). Nao mexe no probe.'
         sem_filamento: 'Nenhum filamento detectado carregado. Carregue pela tela antes. Começar mesmo assim?'
+        salvar_longe: 'ATENÇÃO: o bico está a {d} mm do centro (X{x} Y{y}), mesh ali = {z} mm. Fora do centro o offset absorve o erro local do mesh: prefira ajustar numa peça no centro.'
         mesh_parcial: 'O mesh "default" em memória é PARCIAL (sobrou de um print adaptativo). Salvar grava esse pedaço no printer.cfg. OK salva assim mesmo; Cancelar não salva nada.'
         klipper_off: 'Klipper não está pronto — os controles voltam quando ele ficar ready.'
         zera_passos: 'Desmarcar todos os passos? (não muda nada na impressora)'
@@ -246,6 +319,13 @@ app:
         belt_informe: '!! informe a tensão de X e/ou Y'
       st:
         pronta: 'Pronta'
+        klipper_fora: 'Klipper fora do ar'
+        offset_preparo: 'Aguarde a impressão começar'
+        offset_preparo_det: 'o START_PRINT ainda está preparando: o offset desta impressão ainda não foi aplicado'
+        klipper_fora_det: 'use Reiniciar firmware no aviso acima e espere ficar pronto'
+        imprimindo: 'Imprimindo'
+        imprimindo_det: 'só os ajustes ao vivo (Z, PA, velocidade, salvar) ficam liberados'
+        aquecedores: 'ociosa, aquecedores LIGADOS'
         bloqueado: 'Bloqueado'
         bloq_imprimindo: 'impressão em curso ou pausada — comando recusado'
         bloq_sem_estado: 'sem estado da impressora — espere reconectar'
@@ -385,6 +465,7 @@ app:
         dica_mesh: 'MESH LIGADO - não gire os knobs; anote onde a folha prende ou solta em relação ao Centro.'
         dica_centro: 'REFERÊNCIA (sem knob) — ajuste o Z fino até a folha deslizar com MARCA LEVE e contínua. Memorize.'
         dica_canto: 'Gire o KNOB até a folha marcar IGUAL ao Centro (o bico já está no Z acertado lá) — SUBIR = horário · DESCER = anti-horário.'
+        print_mudou: 'houve outra impressão desde o Iniciar: confira a mesa vazia e aperte Iniciar de novo'
         estado_mudou: 'estado mudou (offset Z={off}{mesh}) — o Klipper reiniciou ou um offset salvo foi aplicado. Aperte Iniciar de novo antes de continuar'
         mesh_ativo: ', mesh ''{m}'' ativo'
         sem_posicao: 'nao consegui ler a posicao do toolhead'
@@ -533,6 +614,22 @@ app:
         st_aquecendo: 'Aquecendo bico a {t} °C'
         st_extrudando: 'Extrudando {n} mm'
         st_retraindo: 'Retraindo {n} mm'
+        ed_atribuir: 'Atribuir'
+        ed_titulo: 'Editar slot {tnn}'
+        ed_tmin: '°C mín'
+        ed_tmax: '°C máx'
+        ed_spoolman: 'Atualizar o Spoolman'
+        ed_aplicar: 'Aplicar ao vivo'
+        ed_dica: 'Grava no CFS e sincroniza ao vivo pela porta 9999 (tela e Orca, sem reiniciar). O PA também é salvo por material e o START_PRINT aplica sozinho. Temperaturas vazias usam o padrão do material. Slot com tag RFID: a tag manda; use RFID para reler.'
+        ed_erro_tnn: 'slot inválido'
+        ed_erro_material: 'material inválido'
+        ed_erro_cor: 'cor inválida'
+        ed_erro_temp: 'temperatura inválida (150–320 °C, mínima menor que a máxima)'
+        ed_erro_pa: 'PA inválido (0 a 1)'
+        st_editado: 'Slot {tnn} gravado'
+        det_vivo: 'sincronizado ao vivo pela porta 9999'
+        det_sem9999: 'gravado nos arquivos, mas a porta 9999 não respondeu: pode precisar reiniciar'
+        rfid_tit: 'Reler a tag RFID deste slot'
       ajustes:
         title:
           aba_dxc: 'DXC2 e purga'
@@ -732,6 +829,51 @@ app:
           teste_det: '<b>Teste final = imprimir um multicolor.</b> Mande um teste de 2 cores (ex. cubo) pela Creality Print. A troca por comando trava fora do print — a verificação real é dentro de uma impressão.'
           teste_dica: 'Sucesso = <b>zero</b> watchdog retries, sem pausa, sem <code>RETRUDE_ERR6</code>/<code>key865</code>, cores limpas e aquecedores zeram no fim.'
           como: 'A verificação final é <b>IMPRIMINDO um teste multicolor</b> (ex. cubos de 2 cores, sequência por objeto) pelo Orca ou Creality Print. Antes: carga e descarga por botão (T0…T7 e DXC2_END_UNLOAD) devem fechar sem erro. Critério de sucesso: sem pausa, sem RETRUDE_ERR6/key865/key863, cores limpas, purga dentro da calha. Se uma descarga falhar: FIRMWARE_RESTART + G28 antes de carregar de novo.'
+    title:
+      fans: Ventoinhas K2
+      filament: Filamento K2 / CFS
+    label:
+      model_fan: Ventoinha da peça
+      case_fan: Ventoinha da câmara
+      side_fan: Ventoinha lateral
+      speed: Velocidade
+      external: Suporte externo
+      empty: Vazio / desconhecido
+      unit: CFS {id}
+      material: Material
+      name: Nome
+      color: Cor
+      remaining: Restante
+      humidity: Umidade
+      auto_refill: Troca automática
+      brand: Marca
+      type: Tipo
+      temperature: Temperatura do bico
+      pressure: Pressure advance
+      scan: Ler a tag RFID de {slot}
+      edit: Editar o filamento de {slot}
+      details: Ver detalhes de {slot}
+      select: Selecionar {slot} para carregar ou descarregar
+    btn:
+      load: Carregar
+      unload: Descarregar
+      details: Detalhes
+      scan: Ler RFID
+      reset: Limpar
+    msg:
+      unavailable: Sem dados do dispositivo Creality. Os controles voltam quando a impressora reconectar.
+      no_slots: A impressora não informou nenhum slot de filamento.
+      select_slot: Selecione um carretel e escolha Carregar ou Descarregar.
+      scan: O CFS vai mover o filamento de {slot} para ler a tag RFID. Mantenha o caminho do filamento livre.
+      path: Ler o RFID exige o caminho do filamento livre e a impressora parada.
+      readonly: A impressora leu este carretel de uma tag RFID. Os dados são só para leitura.
+      clear: Salve para limpar a atribuição manual de {slot}. O carretel continua no lugar.
+      catalog: A impressora não tem perfis ou cores de filamento utilizáveis.
+      pending: Comando enviado. Aguardando a impressora, os controles ficam travados por enquanto.
+      busy: Os controles de filamento exigem dados recentes e a impressora parada.
+      command_sent: Comando enviado à impressora.
+      confirm_load: Carregar {slot}? Faz home se preciso, aquece o bico, corta, purga na calha e move o cabeçote.
+      confirm_unload: Descarregar o bico (DXC2_END_UNLOAD)? Corta, retrai e confere o sensor.
   bedmesh:
     label:
       active: ativo

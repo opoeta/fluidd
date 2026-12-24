@@ -182,6 +182,7 @@ export default class K2ShaperCard extends Mixins(K2CentralMixin) {
       this.grafico = resSeries(j.colunas || [], j.dados || [])
     } catch (e) {
       this.grafico = null
+      this.k2Status(this.$t('app.k2.central.st.falhou', { x: this.arquivo }).toString(), (e as Error).message, 'err')
       this.k2Log('!! grafico: ' + (e as Error).message)
     }
   }

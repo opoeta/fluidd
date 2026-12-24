@@ -5,6 +5,8 @@
       dense
       text
       type="warning"
+      dismissible
+      @input="k2.cfsAlerta = ''"
     >
       {{ k2.cfsAlerta }}
     </v-alert>
@@ -36,11 +38,11 @@
     >
       <span
         class="k2c-dot"
-        :class="k2.modo"
+        :class="estado.modo"
       />
       <div class="k2c-status-txt">
-        <b>{{ k2.fazendo || $t('app.k2.central.st.pronta') }}</b>
-        <span class="k2c-det mt-0">{{ k2.detalhe }}</span>
+        <b>{{ estado.titulo }}</b>
+        <span class="k2c-det mt-0">{{ estado.detalhe }}</span>
       </div>
       <app-btn
         v-if="k2.salvarVisivel"
@@ -81,6 +83,23 @@ export default class K2StatusCard extends Mixins(K2CentralMixin) {
 
   get cfs () {
     return cfsLive
+  }
+
+  // Fora de uma acao a barra segue a impressora (como o polling da pagina antiga): um
+  // "Concluido" velho nao pode ficar com o Klipper caido ou no meio de um print.
+  // Uma falha fica ate a proxima acao.
+  get estado () {
+    const p = this.$typedState.printer.printer
+    if (k2c.ocupado) return { titulo: k2c.fazendo, detalhe: p.display_status?.message || k2c.detalhe, modo: k2c.modo }
+    if (k2c.modo === 'err') return { titulo: k2c.fazendo, detalhe: k2c.detalhe, modo: k2c.modo }
+    if (!this.k2KlipperOk) return { titulo: this.$tc('app.k2.central.st.klipper_fora'), detalhe: this.$tc('app.k2.central.st.klipper_fora_det'), modo: 'err' }
+    if (this.k2PcAgora()) return { titulo: this.$tc('app.k2.central.st.imprimindo'), detalhe: this.$tc('app.k2.central.st.imprimindo_det'), modo: 'busy' }
+    const quente = (p.extruder?.target ?? 0) > 0 || (p.heater_bed?.target ?? 0) > 0
+    return {
+      titulo: k2c.fazendo || this.$tc('app.k2.central.st.pronta'),
+      detalhe: [k2c.detalhe, quente ? this.$tc('app.k2.central.st.aquecedores') : ''].filter(Boolean).join(' · '),
+      modo: k2c.modo
+    }
   }
 
   get vivo () {

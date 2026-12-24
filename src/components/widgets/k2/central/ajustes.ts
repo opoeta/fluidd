@@ -41,7 +41,9 @@ export interface CfsSlot {
   cor: string | null;
   brand: string | null;
   name: string | null;
+  tmin: number | null;
   tmax: number | null;
+  pa: number | null;
 }
 
 // TNN -> true/false. Anti-fantasma: presenca = vender OU remain_len validos;
@@ -76,7 +78,9 @@ export function cfsSlots (slots: K2Slot[], fisico: Record<string, boolean>): Cfs
       cor: present && s.has_color !== false && s.color ? s.color : null,
       brand: s.brand || null,
       name: s.name || null,
-      tmax: s.max_temp ?? null
+      tmin: s.min_temp ?? null,
+      tmax: s.max_temp ?? null,
+      pa: s.pressure ?? null
     }
   }).sort((a, b) => a.tnn.localeCompare(b.tnn))
 }
@@ -90,6 +94,39 @@ export function runoutCadeia (slots: CfsSlot[], ativoTnn: string | null) {
     ativo: a.tnn,
     reservas: slots.filter(s => s.tnn !== a.tnn && s.tnn.slice(0, -1) === caixa && s.present && s.type === a.type && s.cor === a.cor).map(s => s.tnn)
   }
+}
+
+// ---------- Editor do slot (POST /server/k2/cfs/edit -> arquivos do firmware + porta 9999) ----------
+export const CFS_MATERIAIS = ['PLA', 'PLA-CF', 'PETG', 'PETG-CF', 'ABS', 'TPU', 'ASA', 'PA', 'PC']
+export interface CfsEdicao { material: string, cor: string, marca: string, nome: string, tmin: unknown, tmax: unknown, pa: unknown }
+export type CfsCorpo = { tnn: string, materialType: string, color: string, name: string, brand: string, minTemp?: number, maxTemp?: number, pressure?: string }
+
+// temperaturas e PA vazios = o componente usa o padrao do material; preenchidos, tem que ser validos
+export function cfsEditCorpo (tnn: string, f: CfsEdicao): { corpo: CfsCorpo } | { erro: 'tnn' | 'material' | 'cor' | 'temp' | 'pa' } {
+  if (!/^T[1-4][A-D]$/.test(tnn)) return { erro: 'tnn' }
+  const material = String(f.material || '').trim().toUpperCase()
+  if (!/^[A-Z0-9][A-Z0-9 +-]{0,19}$/.test(material)) return { erro: 'material' }
+  if (!/^#[0-9a-f]{6}$/i.test(f.cor)) return { erro: 'cor' }
+  const corpo: CfsCorpo = { tnn, materialType: material, color: f.cor.toLowerCase(), name: String(f.nome || '').trim(), brand: String(f.marca || '').trim() }
+  const temp = (v: unknown) => String(v ?? '').trim() === '' ? null : Number(v)
+  const tmin = temp(f.tmin)
+  const tmax = temp(f.tmax)
+  for (const t of [tmin, tmax]) if (t !== null && !(Number.isInteger(t) && t >= 150 && t <= 320)) return { erro: 'temp' }
+  if (tmin !== null && tmax !== null && tmin > tmax) return { erro: 'temp' }
+  if (tmin !== null) corpo.minTemp = tmin
+  if (tmax !== null) corpo.maxTemp = tmax
+  const pa = String(f.pa ?? '').trim().replace(',', '.')
+  if (pa) {
+    if (!/^\d+(?:\.\d+)?$/.test(pa) || +pa > 1) return { erro: 'pa' }
+    corpo.pressure = pa
+  }
+  return { corpo }
+}
+
+// chave que o START_PRINT le: material-BASE (PETG-CF -> pa_petg), so [a-z0-9_]
+export function paChave (material: string) {
+  const base = String(material || '').toLowerCase().split('-')[0].split(' ')[0].replace(/[^a-z0-9_]/g, '')
+  return base ? 'pa_' + base : null
 }
 
 // ---------- Conferir arquivo x CFS ----------
@@ -107,6 +144,7 @@ export function matCompat (a: string | null, b: string | null) {
 export function leitorGcode () {
   const ordem: number[] = []
   let tipos: string[] | null = null
+  let placa: string | null = null
   const re = /^(?:T(\d+)|M8200\s+P\s+S(\d+)|M8200\s+L\s+I(\d+))\s*(?:;|$)/
   return {
     linha (l: string) {
@@ -118,9 +156,10 @@ export function leitorGcode () {
         if (!ordem.includes(n)) ordem.push(n)
         return
       }
+      if (l.startsWith('; curr_bed_type =')) placa = l.slice(l.indexOf('=') + 1).trim()
       if (l.startsWith('; filament_type =')) tipos = l.slice(l.indexOf('=') + 1).split(';').map(x => x.trim())
     },
-    fim: () => ({ ordem, tipos })
+    fim: () => ({ ordem, tipos, placa })
   }
 }
 
@@ -177,6 +216,13 @@ export function filamentoSpoolman (s: CfsSlot) {
   if (s.cor) dados.color_hex = s.cor.replace(/^#/, '').toUpperCase().slice(0, 6).padStart(6, '0')
   if (s.tmax) dados.settings_extruder_temp = s.tmax
   return dados
+}
+
+// Outro material ou cor no slot = outro rolo: nao reescrever o filament do antigo.
+export function filamentoMudou (antigo: { material?: string, color_hex?: string }, dados: Record<string, unknown>) {
+  const n = (v: unknown) => String(v || '').toUpperCase()
+  return (!!antigo.material && n(antigo.material) !== n(dados.material)) ||
+    (!!antigo.color_hex && !!dados.color_hex && n(antigo.color_hex).slice(0, 6) !== n(dados.color_hex))
 }
 
 // ---------- Extrusao manual (filamento carregado no bico) ----------

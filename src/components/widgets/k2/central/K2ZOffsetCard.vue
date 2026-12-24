@@ -308,7 +308,7 @@ import K2CentralMixin, { k2c } from './K2CentralMixin'
 import FilesMixin from '@/mixins/files'
 import {
   ZC_LS, ZC_MATS, ZC_KEY_RE, ZW_FIM_CMD, boxAtivoTnn, boxMaterialZc, calValida, placaNome, placasDeVars,
-  soakCmd, zAjustaCmd, zcAplicarCmd, zcChaves, zcLimparCmd, zcMatAtual, zcNome, zcPlacaAtual, zcSalvarCmd,
+  longeDoCentro, offsetAindaNaoAplicado, soakCmd, zAjustaCmd, zcAplicarCmd, zcChaves, zcLimparCmd, zcMatAtual, zcNome, zcPlacaAtual, zcSalvarCmd,
   zcSalvoDe, zwPatch, zwPreparo, zwSoak, PLACA_DEFAULTS, type Vars
 } from './logic'
 
@@ -561,10 +561,15 @@ export default class K2ZOffsetCard extends Mixins(K2CentralMixin, FilesMixin) {
     if (!(await this.k2Confirma(this.$t('app.k2.central.msg.restaurar', { arq: arq.name }).toString()))) return
     this.k2Trava(true)
     try {
+      let atual: string | null = null
       try {
-        const atual = await this.serverFilesGet<string>('config/k2_vars.cfg', { responseType: 'text' })
-        await this.envia('k2_vars.cfg.antes-restauracao', atual.data)
-      } catch { /* sem k2_vars.cfg atual: nada a guardar */ }
+        atual = (await this.serverFilesGet<string>('config/k2_vars.cfg', { responseType: 'text' })).data
+      } catch (e) {
+        // so "nao existe" (404) dispensa a copia; qualquer outra falha aborta
+        if ((e as { response?: { status?: number } }).response?.status !== 404) throw e
+      }
+      // falha ao gravar a copia tambem aborta: nunca sobrescrever sem backup
+      if (atual !== null) await this.envia('k2_vars.cfg.antes-restauracao', atual)
       await this.envia('k2_vars.cfg', txt)
       await this.k2FirmwareRestart()
       this.k2Log(this.$tc('app.k2.central.log.restaurado'))
@@ -608,16 +613,33 @@ export default class K2ZOffsetCard extends Mixins(K2CentralMixin, FilesMixin) {
     const mat = this.mat
     const k = 'zoff_' + mat.toLowerCase() + '_' + placa
     let v: number
+    let aviso = ''
     try {
-      const q = await this.k2Query({ gcode_move: ['homing_origin'] })
+      const q = await this.k2Query({
+        gcode_move: ['homing_origin'], print_stats: ['state', 'filament_used'], toolhead: ['position'], bed_mesh: ['mesh_matrix', 'mesh_min', 'mesh_max']
+      })
       v = +((q.status.gcode_move?.homing_origin || [0, 0, 0])[2])
+      const ps = q.status.print_stats
+      if (offsetAindaNaoAplicado(ps)) {
+        this.k2Status(this.$tc('app.k2.central.st.offset_preparo'), this.$tc('app.k2.central.st.offset_preparo_det'), 'err')
+        return
+      }
+      const longe = ps?.state === 'printing' ? longeDoCentro(q.status.toolhead?.position, q.status.bed_mesh) : null
+      if (longe) {
+        aviso = ' ' + this.$t('app.k2.central.msg.salvar_longe', {
+          d: longe.d.toFixed(0),
+          x: longe.x.toFixed(0),
+          y: longe.y.toFixed(0),
+          z: longe.z === null ? '?' : (longe.z >= 0 ? '+' : '') + longe.z.toFixed(3)
+        })
+      }
     } catch (e) {
       this.k2Log('!! salvar offset: ' + (e as Error).message)
       this.k2Status(this.$tc('app.k2.central.st.falha_ler_offset'), (e as Error).message, 'err')
       return
     }
     if (!isFinite(v)) { this.k2Log('!! salvar offset: leitura invalida'); return }
-    if (!(await this.k2Confirma(this.$t('app.k2.central.msg.salvar', { v: v.toFixed(3), mat, placa: this.pNome(placa) }).toString()))) return
+    if (!(await this.k2Confirma(this.$t('app.k2.central.msg.salvar', { v: v.toFixed(3), mat, placa: this.pNome(placa) }).toString() + aviso))) return
     this.k2Roda(zcSalvarCmd(k, v), this.$t('app.k2.central.st.salvando_offset', { v: v.toFixed(3), combo: this.nome(k) }).toString(), 2, () => this.lerSalvos())
   }
 
@@ -627,7 +649,9 @@ export default class K2ZOffsetCard extends Mixins(K2CentralMixin, FilesMixin) {
     if (!(await this.k2NaoImprimindo())) { this.k2Log(this.$tc('app.k2.central.log.zw_imprimindo')); return }
     const t = parseFloat(String(this.zwTemp))
     if (!(t >= 150 && t <= 300)) { this.k2Log(this.$tc('app.k2.central.log.zw_temp')); return }
-    if (!boxAtivoTnn(this.$typedState.printer.printer.box) && !(await this.k2Confirma(this.$tc('app.k2.central.msg.sem_filamento')))) return
+    // box.filament fica velho: so conta como carregado se o sensor do cabecote confirmar
+    const sensor = this.$typedState.printer.printer['filament_switch_sensor filament_sensor']
+    if (!(boxAtivoTnn(this.$typedState.printer.printer.box) && sensor?.filament_detected !== false) && !(await this.k2Confirma(this.$tc('app.k2.central.msg.sem_filamento')))) return
     const bed = parseFloat(String(this.zwBed))
     if (!(bed >= 0 && bed <= 110)) { this.k2Log(this.$tc('app.k2.central.log.zw_mesa')); return }
     if (!(await this.k2PodeMover())) return

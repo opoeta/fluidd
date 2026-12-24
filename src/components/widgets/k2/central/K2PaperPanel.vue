@@ -177,6 +177,7 @@
 <script lang="ts">
 import { Component, Mixins, Watch } from 'vue-property-decorator'
 import K2CentralMixin, { k2c } from './K2CentralMixin'
+import { k2Estado } from './estado'
 import {
   PAPEL_FIM_CMD, PAPEL_LS, PAPEL_PTS, papelCoords, papelEstadoMudou, papelJogAlvo, papelJogScript,
   papelNudgeAlvo, papelNudgeScript, papelNum, papelRestaura, papelSobeScript, papelVaiScript, papelZeraCmd
@@ -185,20 +186,37 @@ import {
 // Calibracao pela folha (base DnG-Crafts/K2-Leveling): aquece o BICO (ele e o
 // probe), home quente, Z_TILT, zera offset + mesh e leva o bico a Z=folha no
 // Centro (referencia) e em cada canto. Progresso salvo no navegador.
+const papel = k2Estado(() => ({
+  cfgZ: 0.10,
+  cfgBed: 60,
+  cfgNoz: 140,
+  cfgMesh: false,
+  nav: false,
+  ctl: false,
+  feito: [] as string[],
+  atual: null as string | null,
+  zref: null as number | null, // Z acertado no Centro: os cantos vao a ESSE Z
+  mesaQuente: true,
+  comMesh: false,
+  sessao: null as string | null, // print que ja tinha rodado no Iniciar
+  xy: null as Record<string, number[]> | null
+}))
+
 @Component({})
-export default class K2PaperPanel extends Mixins(K2CentralMixin) {
-  cfgZ = 0.10
-  cfgBed = 60
-  cfgNoz = 140
-  cfgMesh = false
-  nav = false
-  ctl = false
-  feito: string[] = []
-  atual: string | null = null
-  zref: number | null = null // Z acertado no Centro: os cantos vao a ESSE Z
-  mesaQuente = true
-  comMesh = false
-  xy: Record<string, number[]> | null = null
+export default class K2PaperPanel extends Mixins(K2CentralMixin, papel.mixin) {
+  declare cfgZ: number
+  declare cfgBed: number
+  declare cfgNoz: number
+  declare cfgMesh: boolean
+  declare nav: boolean
+  declare ctl: boolean
+  declare feito: string[]
+  declare atual: string | null
+  declare zref: number | null
+  declare mesaQuente: boolean
+  declare comMesh: boolean
+  declare sessao: string | null
+  declare xy: Record<string, number[]> | null
 
   pts = PAPEL_PTS
 
@@ -208,6 +226,7 @@ export default class K2PaperPanel extends Mixins(K2CentralMixin) {
 
   created () {
     // retoma progresso salvo (reload/queda no meio do processo)
+    if (this.nav || this.feito.length) return // sessao em curso nesta pagina: o estado ja esta aqui
     const salvo = papelRestaura(this.lsLe())
     if (salvo.size > 0 && salvo.size < PAPEL_PTS.length) {
       this.feito = [...salvo]
@@ -269,6 +288,12 @@ export default class K2PaperPanel extends Mixins(K2CentralMixin) {
 
   // posicao Z REAL lida agora + guarda de estado (restart reativou offset/mesh?)
   async zReal () {
+    // outro print desde o Iniciar: pode haver peca na mesa
+    if (this.sessao !== this.k2UltimoPrint) {
+      this.nav = false
+      this.ctl = false
+      throw new Error(this.$tc('app.k2.central.papel.print_mudou'))
+    }
     const q = await this.k2Query({ toolhead: ['position'], gcode_move: ['homing_origin'], bed_mesh: ['profile_name'] })
     const off = (q.status.gcode_move?.homing_origin || [0, 0, 0])[2] || 0
     const mesh = q.status.bed_mesh?.profile_name || ''
@@ -309,6 +334,7 @@ export default class K2PaperPanel extends Mixins(K2CentralMixin) {
     this.k2Trava(true)
     const cfg = this.cfg
     this.zref = null // referencia nova: re-acertar o Centro
+    this.sessao = this.k2UltimoPrint
     this.mesaQuente = quente
     if (this.feito.length >= PAPEL_PTS.length) this.feito = []
     this.feito = this.feito.filter(p => p !== 'center') // o Centro e sempre re-conferido

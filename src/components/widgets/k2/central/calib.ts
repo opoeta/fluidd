@@ -185,7 +185,7 @@ export function rotCalcula (marcaT: unknown, sobraT: unknown, emUso: number | nu
   return { tipo: Math.abs(dif) <= 1 ? 'ok' : 'ajustar', entrou, dif, novo: emUso * entrou / 100 }
 }
 
-export const EXT100_CMD = 'M109 S220\nG91\nG1 E100 F60\nG90'
+export const EXT100_CMD = 'M109 S220\nG91\nG1 E100 F60\nG90\nM104 S0'
 export const rotAplicaCmd = (v: string) =>
   'SET_EXTRUDER_ROTATION_DISTANCE EXTRUDER=extruder DISTANCE=' + v + '\nSAVE_VARIABLE VARIABLE=rot_dist VALUE=' + v
 export const rotFabricaCmd = (fab: number) =>

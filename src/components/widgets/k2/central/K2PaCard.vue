@@ -308,6 +308,7 @@ const pac = Vue.observable({
   rodando: false,
   parar: false,
   texto: '',
+  slot: 0, // slot medido: tem que sobreviver junto com o resultado
   res: null as ReturnType<typeof paAnalisa> | null
 })
 const pav = Vue.observable({
@@ -330,7 +331,6 @@ export default class K2PaCard extends Mixins(K2CentralMixin, FilesMixin) {
   slots = [0, 1, 2, 3, 4, 5, 6, 7].map(n => ({ value: n, text: paTnn(n) }))
   painput = '0.038'
   foco = false
-  slot = 0
   pacTemp = '220'
   linha = { ini: '0', passo: '0.002', n: '41', noz: '210' }
   valida = { bed: '50', noz: '215', placa: 'High Temp Plate', vel: '180', accel: '10000', flow: '0.96' }
@@ -383,7 +383,17 @@ export default class K2PaCard extends Mixins(K2CentralMixin, FilesMixin) {
     return this.$t('app.k2.central.label.pav_faixa', { v: pav.medido.toFixed(3), a: f.ini.toFixed(3), b: (f.ini + (f.n - 1) * f.passo).toFixed(3) }).toString()
   }
 
+  get slot () {
+    return pac.slot
+  }
+
+  set slot (v: number) {
+    pac.slot = v
+  }
+
   mounted () {
+    // voltou a pagina com uma medicao feita: o campo de salvar nao pode voltar ao padrao
+    if (pac.res?.pa != null) this.paVal = pac.res.pa.toFixed(3)
     if (pav.medido !== null) return
     try {
       const g = JSON.parse(localStorage.getItem(PAV_LS) || 'null') as { pa?: number } | null
@@ -443,6 +453,8 @@ export default class K2PaCard extends Mixins(K2CentralMixin, FilesMixin) {
     if (!(await this.k2Confirma(this.$t('app.k2.central.msg.pa_linha', {
       ini: p.ini.toFixed(3), fim: p.fim.toFixed(3), n: p.n, passo: p.passo.toFixed(3), noz: p.noz
     }).toString()))) return
+    // o campo acompanha o PA ativo e mudaria a cada linha do teste: guarda o valor de antes
+    const paAntes = this.paAtual ?? (+this.painput || 0.038)
     this.k2Trava(true)
     this.k2Status(this.$tc('app.k2.central.st.pa_linha'), this.$t('app.k2.central.st.pa_linha_det', { noz: p.noz, n: p.n }).toString(), 'busy')
     try {
@@ -450,7 +462,7 @@ export default class K2PaCard extends Mixins(K2CentralMixin, FilesMixin) {
       if ((await this.k2HomedAxes()).length < 3) await this.k2Gcode('G28', 8)
       await this.k2Gcode('M109 S' + p.noz, 8)
       await this.k2Gcode(paLinhaGcode({ z: 0.2, ini: p.ini, passo: p.passo, n: p.n }), 10)
-      await this.k2Gcode('SET_PRESSURE_ADVANCE ADVANCE=' + (+this.painput || 0.038).toFixed(3), 1) // restaura o PA do campo
+      await this.k2Gcode('SET_PRESSURE_ADVANCE ADVANCE=' + paAntes.toFixed(3), 1) // restaura o PA de antes do teste
       this.k2Status(this.$tc('app.k2.central.st.pa_linha_ok'), this.$tc('app.k2.central.st.pa_linha_ok_det'), 'on')
     } catch (e) {
       this.k2Status(this.$t('app.k2.central.st.falhou', { x: this.$tc('app.k2.central.st.pa_linha') }).toString(), (e as Error).message, 'err')
@@ -552,9 +564,13 @@ export default class K2PaCard extends Mixins(K2CentralMixin, FilesMixin) {
     } finally {
       // devolve o PA que estava e desliga o aquecimento, com ou sem erro
       try {
+        // socket caido: o M104 S0 se perderia. Espera reconectar (ate 60 s) antes de desligar.
+        for (let i = 0; i < 24 && !this.$typedGetters['socket/getIsConnected']; i++) await espera(2500)
         await this.k2Gcode(paFimCmd(paAntes), 1)
       } catch (e) {
-        this.k2Log('!! ' + this.$t('app.k2.central.st.pa_bico_ligado', { e: (e as Error).message }))
+        const msg = this.$t('app.k2.central.st.pa_bico_ligado', { e: (e as Error).message }).toString()
+        this.k2Status(this.$tc('app.k2.central.st.pa_falhou'), msg, 'err')
+        this.k2Log('!! ' + msg)
       }
       pac.rodando = false
       this.k2Trava(false)

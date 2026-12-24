@@ -18,8 +18,12 @@ export const k2c = Vue.observable({
   fazendo: '',
   detalhe: '',
   modo: '' as Modo,
-  mesaVaziaOk: false,
+  mesaVaziaOk: null as string | null, // ultimo print para o qual a mesa vazia foi confirmada
   perfAtivo: false,
+  // paineis abertos do card dos parafusos (sobrevivem a remontagem da pagina)
+  perfAberto: false,
+  perfNovo: true, // proxima abertura do wizard comeca do zero
+  papelAberto: false,
   salvarVisivel: false,
   // nivelamento
   medAgg: null as Agregado | null,
@@ -132,11 +136,19 @@ export default class K2CentralMixin extends Mixins(StateMixin) {
     return true
   }
 
+  // muda quando outra impressao roda ou o Klipper reinicia
+  get k2UltimoPrint (): string {
+    const p = this.$typedState.printer.printer.print_stats
+    return [p?.state, p?.filename, p?.total_duration].join('|')
+  }
+
   // Guarda de movimento: na 1a acao que move, confirma que a mesa esta vazia.
   async k2PodeMover () {
     if (!this.k2SemImpressao()) return false
-    if (!k2c.mesaVaziaOk && !(await this.k2Confirma(this.$tc('app.k2.central.msg.mesa_vazia')))) return false
-    return (k2c.mesaVaziaOk = true)
+    const ultimo = this.k2UltimoPrint
+    if (k2c.mesaVaziaOk !== ultimo && !(await this.k2Confirma(this.$tc('app.k2.central.msg.mesa_vazia')))) return false
+    k2c.mesaVaziaOk = ultimo
+    return true
   }
 
   async k2Confirma (msg: string) {
@@ -151,7 +163,7 @@ export default class K2CentralMixin extends Mixins(StateMixin) {
   }
 
   // endpoints proprios do Moonraker; erro HTTP vira Error com .status
-  async k2Api<T = unknown> (method: 'get' | 'post', path: string, data?: unknown): Promise<T> {
+  async k2Api<T = unknown> (method: 'get' | 'post' | 'delete', path: string, data?: unknown): Promise<T> {
     try {
       const r = await axios({ method, url: this.$typedState.config.apiUrl + path, data })
       return r.data?.result ?? r.data
