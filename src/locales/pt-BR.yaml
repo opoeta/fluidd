@@ -52,6 +52,7 @@ app:
         sem_zoff: 'Sem Z-offset salvo para {mat} na placa {placa}.'
         umidade: 'Umidade do {caixa} em {v}%: filamento úmido pinga e entope.'
         slot_em_uso: 'Este slot está imprimindo agora. Edite depois do print.'
+        slot_pausado: 'Este slot está em uso na impressão pausada. Editar muda o material, a cor e a troca automática de rolo. Continue só se você trocou o rolo. Aplicar?'
       prim:
         titulo: 'Teste de 1ª camada'
         dica: 'Imprime quadrados com Z-offset diferente. Julgue só depois de descolar; o número de tracinhos identifica cada quadrado.'
@@ -466,6 +467,7 @@ app:
         dica_centro: 'REFERÊNCIA (sem knob) — ajuste o Z fino até a folha deslizar com MARCA LEVE e contínua. Memorize.'
         dica_canto: 'Gire o KNOB até a folha marcar IGUAL ao Centro (o bico já está no Z acertado lá) — SUBIR = horário · DESCER = anti-horário.'
         print_mudou: 'houve outra impressão desde o Iniciar: confira a mesa vazia e aperte Iniciar de novo'
+        print_zerado: 'O registro da última impressão foi zerado depois do Iniciar. Continue só se não houve outra impressão e a mesa está sem peça. Continuar?'
         estado_mudou: 'estado mudou (offset Z={off}{mesh}) — o Klipper reiniciou ou um offset salvo foi aplicado. Aperte Iniciar de novo antes de continuar'
         mesh_ativo: ', mesh ''{m}'' ativo'
         sem_posicao: 'nao consegui ler a posicao do toolhead'

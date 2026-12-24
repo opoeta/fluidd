@@ -129,6 +129,9 @@ export function paChave (material: string) {
   return base ? 'pa_' + base : null
 }
 
+// "0,04" e "0.040" sao o mesmo PA de "0.04": compara o numero, nao o texto
+export const paMudou = (novo: string, aberto: string) => parseFloat(novo) !== parseFloat(aberto)
+
 // ---------- Conferir arquivo x CFS ----------
 // Sem mapeamento o firmware usa o indice de ferramenta direto: n -> CFS (n/4)+1, slot ABCD[n%4]
 export const idxTnn = (n: number) => 'T' + (Math.floor(n / 4) + 1) + FB_SLOTS[n % 4]

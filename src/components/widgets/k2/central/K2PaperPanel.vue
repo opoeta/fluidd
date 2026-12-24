@@ -180,7 +180,7 @@ import K2CentralMixin, { k2c } from './K2CentralMixin'
 import { k2Estado } from './estado'
 import {
   PAPEL_FIM_CMD, PAPEL_LS, PAPEL_PTS, papelCoords, papelEstadoMudou, papelJogAlvo, papelJogScript,
-  papelNudgeAlvo, papelNudgeScript, papelNum, papelRestaura, papelSobeScript, papelVaiScript, papelZeraCmd
+  papelNudgeAlvo, papelNudgeScript, papelNum, papelPrintMudou, papelRestaura, papelSobeScript, papelVaiScript, papelZeraCmd
 } from './logic'
 
 // Calibracao pela folha (base DnG-Crafts/K2-Leveling): aquece o BICO (ele e o
@@ -289,7 +289,10 @@ export default class K2PaperPanel extends Mixins(K2CentralMixin, papel.mixin) {
   // posicao Z REAL lida agora + guarda de estado (restart reativou offset/mesh?)
   async zReal () {
     // outro print desde o Iniciar: pode haver peca na mesa
-    if (this.sessao !== this.k2UltimoPrint) {
+    const mudou = papelPrintMudou(this.sessao, this.k2UltimoPrint)
+    if (mudou === 'confirma' && await this.k2Confirma(this.$tc('app.k2.central.papel.print_zerado'))) {
+      this.sessao = this.k2UltimoPrint
+    } else if (mudou !== 'igual') {
       this.nav = false
       this.ctl = false
       throw new Error(this.$tc('app.k2.central.papel.print_mudou'))

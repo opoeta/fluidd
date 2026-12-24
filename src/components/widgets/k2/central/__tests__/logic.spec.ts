@@ -3,7 +3,7 @@
 import {
   agrega, boxAtivoTnn, boxMaterialZc, calValida, cardDoCanto, ehRede, ehReinicio, livreImprimindo,
   longeDoCentro, meshNoPonto, offsetAindaNaoAplicado,
-  meshParcial, nivelRawDeDiff, nivelVeredito, papelCoords, papelEstadoMudou, papelJogAlvo, papelNudgeAlvo,
+  meshParcial, nivelRawDeDiff, nivelVeredito, papelCoords, papelEstadoMudou, papelJogAlvo, papelNudgeAlvo, papelPrintMudou,
   papelNum, papelRestaura, papelVaiScript, perfAvalia, perfNum, placasDeVars, precisaDesempate,
   resultadosDoAgg, soakCmd, zcMatAtual, zcNome, zcSalvoDe, zwPatch, zwPreparo, zwSoak, PAPEL_FIM_CMD,
   MESH_CAL_CMD, nivelaCmd, type ScrewResults
@@ -151,6 +151,13 @@ describe('wizard e folha', () => {
     expect(papelEstadoMudou(0.05, '', false)).toBe(true)
     expect(papelEstadoMudou(0, 'default', false)).toBe(true)
     expect(papelEstadoMudou(0, 'default', true)).toBe(false)
+  })
+
+  it('print zerado para standby pergunta; outro print aborta', () => {
+    expect(papelPrintMudou('complete|a.gcode|100', 'complete|a.gcode|100')).toBe('igual')
+    expect(papelPrintMudou('complete|a.gcode|100', 'standby||0')).toBe('confirma')
+    expect(papelPrintMudou('complete|a.gcode|100', 'complete|b.gcode|200')).toBe('aborta')
+    expect(papelPrintMudou('standby||0', 'printing|b.gcode|3')).toBe('aborta')
   })
 })
 

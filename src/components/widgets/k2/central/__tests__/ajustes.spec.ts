@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   filamentoMudou,
-  DXC_UNLOAD, aquecerValido, cfsEditCorpo, paChave, avaliaArquivo, extrusaoCmd, cfsSlots, dxcToolCmd, dxcValida, fbFisicoDe, filamentoSpoolman, leitorGcode,
+  DXC_UNLOAD, aquecerValido, cfsEditCorpo, paChave, paMudou, avaliaArquivo, extrusaoCmd, cfsSlots, dxcToolCmd, dxcValida, fbFisicoDe, filamentoSpoolman, leitorGcode,
   runoutCadeia, spoolTnn, trocaValida
 } from '../ajustes'
 import type { K2Slot } from '@/store/k2Device/types'
@@ -107,6 +107,13 @@ describe('Editor do slot do CFS', () => {
     expect(paChave('Hyper PLA')).toBe('pa_hyper')
     expect(paChave('PLA')).toBe('pa_pla')
     expect(paChave('-')).toBeNull()
+  })
+
+  it('PA so conta como mudado quando o numero muda', () => {
+    expect(paMudou('0.04', '0.04')).toBe(false)
+    expect(paMudou('0.040', '0.04')).toBe(false) // "0,040" chega normalizado pelo cfsEditCorpo
+    expect(paMudou('0.045', '0.04')).toBe(true)
+    expect(paMudou('0', '')).toBe(true) // slot sem PA: 0 digitado e mudanca
   })
 })
 

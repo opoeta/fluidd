@@ -52,6 +52,7 @@ app:
         sem_zoff: 'No Z offset saved for {mat} on plate {placa}.'
         umidade: '{caixa} humidity at {v}%: damp filament oozes and clogs.'
         slot_em_uso: 'This slot is printing now. Edit it after the print.'
+        slot_pausado: 'This slot is in use by the paused print. Editing changes its material, color and the automatic spool switch. Go on only if you swapped the spool. Apply?'
       prim:
         titulo: 'First layer test'
         dica: 'Prints squares with different Z offsets. Judge only after peeling them off; the number of ticks identifies each square.'
@@ -466,6 +467,7 @@ app:
         dica_centro: 'REFERENCE (no knob) — fine-tune Z until the paper slides with a LIGHT, continuous MARK. Memorize it.'
         dica_canto: 'Turn the KNOB until the paper marks the SAME as the Center (the nozzle is already at the Z set there) — RAISE = clockwise · LOWER = counter-clockwise.'
         print_mudou: 'another print ran since Start: check the bed is empty and press Start again'
+        print_zerado: 'The last print record was cleared after Start. Go on only if no other print ran and there is no part on the bed. Continue?'
         estado_mudou: 'state changed (Z offset={off}{mesh}) — Klipper restarted or a saved offset was applied. Press Start again before continuing'
         mesh_ativo: ', mesh ''{m}'' active'
         sem_posicao: 'could not read the toolhead position'

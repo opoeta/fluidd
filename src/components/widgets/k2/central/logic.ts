@@ -305,6 +305,13 @@ export function papelEstadoMudou (off: number, mesh: string, comMesh: boolean) {
   return Math.abs(off) > 0.0005 || mesh !== (comMesh ? 'default' : '')
 }
 
+// Outro print desde o Iniciar? Em 'standby' o print_stats so foi zerado (fim -> standby,
+// ou restart): nao prova outra impressao, entao pergunta em vez de abortar.
+export function papelPrintMudou (sessao: string | null, agora: string): 'igual' | 'confirma' | 'aborta' {
+  if (sessao === agora) return 'igual'
+  return agora.startsWith('standby|') ? 'confirma' : 'aborta'
+}
+
 // ---------- Z-offset por placa + material (save_variables) ----------
 export const ZC_MATS = ['PLA', 'PETG', 'ABS', 'ASA', 'TPU', 'PC', 'PA', 'default']
 export const ZC_LS = 'zoffset:placa'
@@ -451,7 +458,8 @@ export function zwSoak (fria: boolean, vars: Vars, bed: number) {
   return typeof vars.soak_min === 'number' ? Math.min(vars.soak_min, 60) : (bed >= 80 ? 5 : 0)
 }
 
-export const ZW_FIM_CMD = 'G91\nG1 Z10 F600\nG90\nTURN_OFF_HEATERS'
+// TURN_OFF_HEATERS primeiro: se o Z falhar (sem home), o bico nao fica ligado
+export const ZW_FIM_CMD = 'TURN_OFF_HEATERS\nG91\nG1 Z10 F600\nG90'
 
 // ---------- SAVE_CONFIG ----------
 // mesh "default" em memoria parcial (sobra de print adaptativo)?

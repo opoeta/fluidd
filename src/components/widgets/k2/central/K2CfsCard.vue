@@ -390,7 +390,7 @@ import K2DeviceMixin from '@/mixins/k2-device'
 import { boxAtivoTnn } from './logic'
 import {
   CFS_MATERIAIS, aquecerValido, avaliaArquivo, cfsEditCorpo, cfsSlots, extrusaoCmd, fbFisicoDe, filamentoSpoolman, leitorGcode,
-  filamentoMudou, paChave, runoutCadeia, spoolTnn,
+  filamentoMudou, paChave, paMudou, runoutCadeia, spoolTnn,
   type CfsEdicao, type CfsSlot, type ItemArquivo
 } from './ajustes'
 import { preVoo } from './extras'
@@ -673,10 +673,14 @@ export default class K2CfsCard extends Mixins(K2CentralMixin, FilesMixin, K2Devi
     const c = r.corpo
     // editar o slot que esta imprimindo muda a cadeia de runout no meio do print
     const bay = this.$typedState.printer.printer.box?.['T' + tnn[1]]?.filament
-    if (bay === tnn[2] && this.$typedState.printer.printer.print_stats?.state === 'printing') {
+    const estado = this.$typedState.printer.printer.print_stats?.state
+    if (bay === tnn[2] && estado === 'printing') {
       this.k2Status(this.$tc('app.k2.central.ajustes.st.falha_salvar'), this.$tc('app.k2.central.pre.slot_em_uso'), 'err')
       return
     }
+    // pausada: trocar o rolo para destravar e legitimo, entao confirma em vez de recusar
+    if (bay === tnn[2] && estado === 'paused' && !(await this.k2Confirma(this.$tc('app.k2.central.pre.slot_pausado')))) return
+    if (k2c.ocupado) return
     this.k2Trava(true)
     this.edSalvando = true
     try {
@@ -684,7 +688,7 @@ export default class K2CfsCard extends Mixins(K2CentralMixin, FilesMixin, K2Devi
       this.k2Log('// Slot ' + tnn + ' editado' + (res.enviado_9999 ? ' e sincronizado AO VIVO pela porta 9999' : ' (9999 falhou: pode precisar de restart)'))
       // PA do slot -> pa_<material-base> no save_variables (o START_PRINT aplica sozinho).
       // SAVE_VARIABLE e liberado com impressao em curso, como na pagina antiga.
-      const chave = c.pressure && String(this.ed.pa).trim() !== this.edPaAberto ? paChave(c.materialType) : null
+      const chave = c.pressure && paMudou(c.pressure, this.edPaAberto) ? paChave(c.materialType) : null
       if (chave) {
         try {
           await this.k2Gcode('SAVE_VARIABLE VARIABLE=' + chave + ' VALUE=' + c.pressure, 1)
