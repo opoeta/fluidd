@@ -8,6 +8,7 @@ const op = { n: 0, noz: 215, bed: 50, mat: 'PLA', placa: 'Textured PEI Plate', c
 describe('atolamento', () => {
   it('codigo do CFS vale sempre; o da mensagem so com o print parado', () => {
     expect(codigoAtolamento(836, 'standby', '')).toBe(836)
+    expect(codigoAtolamento(2846, 'standby', '')).toBe(846)
     expect(codigoAtolamento(null, 'paused', '{"code":"key846"}')).toBe(846)
     expect(codigoAtolamento(null, 'printing', 'key846')).toBeNull()
     expect(codigoAtolamento(null, 'error', 'key111')).toBeNull()

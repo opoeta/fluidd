@@ -29,6 +29,6 @@ describe('CFS ao vivo (9999)', () => {
   it('erro: id para dispensar e dica de entupimento 836/839', () => {
     expect(erroId({ key: 836, value: ' x ' })).toBe('836|x')
     expect(erroId(null)).toBe('')
-    expect([836, 839, 22].map(key => erroEntupimento({ key }))).toEqual([true, true, false])
+    expect([836, 839, 2836, 22].map(key => erroEntupimento({ key }))).toEqual([true, true, true, false])
   })
 })

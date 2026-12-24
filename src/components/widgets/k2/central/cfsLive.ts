@@ -31,7 +31,7 @@ export const etapaAtiva = (feed: number | null, aberto: boolean) =>
 export const erroId = (e: ErroCfs | null) => e ? Number(e.key) + '|' + (typeof e.value === 'string' ? e.value.trim() : '') : ''
 
 // 836/839 = entupimento entre o CFS e o sensor de filamento
-export const erroEntupimento = (e: ErroCfs | null) => !!e && (Number(e.key) === 836 || Number(e.key) === 839)
+export const erroEntupimento = (e: ErroCfs | null) => !!e && [836, 839].includes(Number(e.key) % 1000) // % 1000: o firmware registra key836 como 2836
 
 // slot(s) alimentando/retraindo: so devolve o nome quando e exatamente um
 export function slotMovendo (info: BoxsInfo | null): string {

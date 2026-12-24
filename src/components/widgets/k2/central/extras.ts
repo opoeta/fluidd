@@ -6,7 +6,8 @@ import { zcSalvoDe } from './logic'
 export const ATOL_COD = [831, 836, 839, 844, 846, 863, 865]
 
 export function codigoAtolamento (cfsKey: unknown, state: string | undefined, msg: string | undefined): number | null {
-  const n = Number(cfsKey)
+  // o firmware registra key846 como 2846 (master-server.log): aceita com e sem o milhar
+  const n = Number(cfsKey) % 1000
   if (ATOL_COD.includes(n)) return n
   // a mensagem do print so vale enquanto a falha esta de pe
   if (state !== 'paused' && state !== 'error') return null
